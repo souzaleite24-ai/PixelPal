@@ -9,6 +9,7 @@ public class AppInteractionService extends AccessibilityService {
     private long lastReactionAt;
     private String lastPackage = "";
     private long lastActionAt;
+    private long lastInteractionReactionAt;
     private String lastActionKey = "";
 
     @Override
@@ -64,7 +65,28 @@ public class AppInteractionService extends AccessibilityService {
             if (!oldEntries[i].isEmpty()) updated.append(oldEntries[i]).append('\n');
         }
         updated.append(entry);
-        prefs.edit().putString("interaction_log", updated.toString()).apply();
+        SharedPreferences.Editor editor = prefs.edit().putString("interaction_log", updated.toString());
+        // Reações ocasionais e genéricas: não acessam o texto nem o conteúdo do aplicativo.
+        if (now - lastInteractionReactionAt >= 12000L) {
+            lastInteractionReactionAt = now;
+            editor.putString("external_event_message", reactionForAction(action))
+                    .putLong("external_event_at", wallTime);
+        }
+        editor.apply();
+    }
+
+    private String reactionForAction(String action) {
+        if ("rolagem".equals(action)) {
+            String[] lines = {
+                    "Está explorando bastante coisa! 🐾",
+                    "Calma, uma coisa de cada vez. Estou aqui! 💗",
+                    "Passeando pela tela? Não esquece de descansar os olhos! 👀"
+            };
+            return lines[(int) (System.currentTimeMillis() % lines.length)];
+        }
+        if ("toque_longo".equals(action)) return "Hmm, encontrou alguma opção interessante? 🧐";
+        if ("selecao".equals(action)) return "Boa escolha! Vou acompanhar daqui. ✨";
+        return "Vi que você está interagindo com o aplicativo. Estou aqui com você! 🐾";
     }
 
     private String actionName(int type) {
