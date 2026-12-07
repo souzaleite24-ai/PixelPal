@@ -16,6 +16,15 @@ public class PixelFoxView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private String emotion = "feliz";
     private String animal = "raposa";
+    private int evolutionStage = 1;
+
+    public void setEvolutionStage(int value) {
+        int next = Math.max(1, Math.min(10, value));
+        if (next != evolutionStage) {
+            evolutionStage = next;
+            invalidate();
+        }
+    }
 
     public PixelFoxView(Context context) {
         super(context);
@@ -263,6 +272,18 @@ public class PixelFoxView extends View {
             canvas.drawText("✧", 101, 91 - sparkle, paint);
             canvas.drawText("•", 23, 99, paint);
             canvas.drawText("•", 98, 102, paint);
+        }
+
+        // A evolução acrescenta brilho e pequenas estrelas ao companheiro.
+        if (evolutionStage >= 3) {
+            paint.setShader(null);
+            paint.setColor(evolutionStage >= 7 ? 0xFFFFD76A : 0xFF9EEBFF);
+            paint.setTextSize(12 + evolutionStage);
+            canvas.drawText(evolutionStage >= 7 ? "♛" : "✦", 91, 20, paint);
+            if (evolutionStage >= 5) {
+                canvas.drawText("✧", 13, 57, paint);
+                canvas.drawText("✧", 105, 101, paint);
+            }
         }
 
         // Brilhinhos flutuantes
