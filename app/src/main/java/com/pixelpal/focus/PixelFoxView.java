@@ -15,6 +15,7 @@ import android.view.View;
 public class PixelFoxView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private String emotion = "feliz";
+    private String animal = "raposa";
 
     public PixelFoxView(Context context) {
         super(context);
@@ -28,6 +29,12 @@ public class PixelFoxView extends View {
             emotion = next;
             invalidate();
         }
+    }
+
+    public void setAnimal(String value) {
+        if (value == null) return;
+        animal = value.toLowerCase();
+        invalidate();
     }
 
     private void fill(Canvas c, int color, float shadow) {
@@ -136,35 +143,56 @@ public class PixelFoxView extends View {
                 100 - jump * .35f, 121 + jump * .35f, paint);
         paint.setShader(null);
 
-        // Orelhas 3D, com pontas escuras e interior rosado
-        Path leftEar = new Path();
-        leftEar.moveTo(22, 48); leftEar.lineTo(27, 5); leftEar.quadTo(29, 0, 34, 8); leftEar.lineTo(53, 39); leftEar.close();
-        path(canvas, leftEar, 0xFFB94F2D);
-        Path rightEar = new Path();
-        rightEar.moveTo(75, 39); rightEar.lineTo(96, 7); rightEar.quadTo(102, 0, 103, 9); rightEar.lineTo(107, 51); rightEar.close();
-        path(canvas, rightEar, 0xFFB94F2D);
-        Path innerL = new Path();
-        innerL.moveTo(29, 36); innerL.lineTo(31, 13); innerL.lineTo(44, 38); innerL.close();
-        path(canvas, innerL, 0xFFFFB0A0);
-        Path innerR = new Path();
-        innerR.moveTo(84, 37); innerR.lineTo(98, 14); innerR.lineTo(99, 39); innerR.close();
-        path(canvas, innerR, 0xFFFFB0A0);
+        // Orelhas e silhueta variam conforme o bichinho escolhido.
+        int furTop = animal.equals("gato") ? 0xFFBFC7D9
+                : animal.equals("coelho") ? 0xFFF3DCE8
+                : animal.equals("ursinho") ? 0xFFB98569 : 0xFFFFC477;
+        int furBottom = animal.equals("gato") ? 0xFF727F9B
+                : animal.equals("coelho") ? 0xFFE9B9CC
+                : animal.equals("ursinho") ? 0xFF815541 : 0xFFD85D2D;
+        if (animal.equals("coelho")) {
+            oval(canvas, 29, 0, 55, 53, 0xFFF3DCE8);
+            oval(canvas, 73, 0, 99, 53, 0xFFF3DCE8);
+            oval(canvas, 36, 7, 48, 45, 0xFFFFAFC8);
+            oval(canvas, 80, 7, 92, 45, 0xFFFFAFC8);
+        } else if (animal.equals("ursinho")) {
+            oval(canvas, 12, 20, 48, 57, furTop);
+            oval(canvas, 80, 20, 116, 57, furTop);
+            oval(canvas, 21, 29, 40, 48, 0xFFD99E83);
+            oval(canvas, 88, 29, 107, 48, 0xFFD99E83);
+        } else {
+            Path leftEar = new Path();
+            leftEar.moveTo(22, 48); leftEar.lineTo(27, 5); leftEar.quadTo(29, 0, 34, 8); leftEar.lineTo(53, 39); leftEar.close();
+            path(canvas, leftEar, furBottom);
+            Path rightEar = new Path();
+            rightEar.moveTo(75, 39); rightEar.lineTo(96, 7); rightEar.quadTo(102, 0, 103, 9); rightEar.lineTo(107, 51); rightEar.close();
+            path(canvas, rightEar, furBottom);
+            Path innerL = new Path();
+            innerL.moveTo(29, 36); innerL.lineTo(31, 13); innerL.lineTo(44, 38); innerL.close();
+            path(canvas, innerL, animal.equals("gato") ? 0xFFFFC3D3 : 0xFFFFB0A0);
+            Path innerR = new Path();
+            innerR.moveTo(84, 37); innerR.lineTo(98, 14); innerR.lineTo(99, 39); innerR.close();
+            path(canvas, innerR, animal.equals("gato") ? 0xFFFFC3D3 : 0xFFFFB0A0);
+        }
 
         // Cabeça com luz e volume
         RectF head = new RectF(13, 27, 115, 111);
-        fill(canvas, 0xFFFF9A43, 5);
+        fill(canvas, furTop, 5);
         paint.setShader(new LinearGradient(18, 28, 108, 108,
-                new int[]{0xFFFFC477, 0xFFFF963F, 0xFFD85D2D},
-                new float[]{0f, .58f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{furTop, animal.equals("raposa") ? 0xFFFF963F : furTop,
+                        furBottom}, new float[]{0f, .58f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawOval(head, paint);
         paint.setShader(null);
         paint.clearShadowLayer();
 
         // Bochechas e focinho creme
-        oval(canvas, 20, 65, 59, 98, 0xFFFFE4C0);
-        oval(canvas, 69, 65, 108, 98, 0xFFFFE4C0);
-        oval(canvas, 43, 68, 85, 101, 0xFFFFF0D9);
-        oval(canvas, 54, 70, 74, 85, 0xFFFFD9B0);
+        int muzzle = animal.equals("gato") ? 0xFFF0F1F7
+                : animal.equals("coelho") ? 0xFFFFF0F5
+                : animal.equals("ursinho") ? 0xFFE9C9B4 : 0xFFFFE4C0;
+        oval(canvas, 20, 65, 59, 98, muzzle);
+        oval(canvas, 69, 65, 108, 98, muzzle);
+        oval(canvas, 43, 68, 85, 101, animal.equals("gato") ? 0xFFFFFFFF : 0xFFFFF0D9);
+        oval(canvas, 54, 70, 74, 85, animal.equals("gato") ? 0xFFFFA8BF : 0xFFFFD9B0);
 
         // Brilho lateral para dar aparência de pelúcia 3D
         paint.setShader(new RadialGradient(38, 43, 42,
@@ -205,7 +233,7 @@ public class PixelFoxView extends View {
         Path nose = new Path();
         nose.moveTo(58, 75); nose.quadTo(64, 70, 70, 75);
         nose.quadTo(69, 82, 64, 82); nose.quadTo(59, 82, 58, 75);
-        path(canvas, nose, 0xFF59313A);
+        path(canvas, nose, animal.equals("gato") || animal.equals("coelho") ? 0xFFFF8FAF : 0xFF59313A);
         mouth(canvas, !focused && !sleepy, surprised);
 
         // Pequena língua quando está animada
