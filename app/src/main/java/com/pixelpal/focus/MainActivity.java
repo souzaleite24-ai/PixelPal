@@ -20,6 +20,11 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.util.Locale;
+import java.util.Calendar;
+import java.util.Date;
+import java.text.SimpleDateFormat;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MainActivity extends Activity {
     private static final String PREFS = "pixelpal_session";
@@ -263,6 +268,21 @@ public class MainActivity extends Activity {
         interactionCard.addView(interactionRow, interactionRowLp);
         addAction(interactionRow, "Configurar Acessibilidade", true, this::openAccessibilitySettings, 1);
 
+        sectionTitle(root, "RELATÓRIO DE ATIVIDADE");
+        LinearLayout reportCard = column();
+        reportCard.setPadding(dp(16), dp(15), dp(16), dp(15));
+        reportCard.setBackground(shape(0xFF211D38, 20, 0xFF393252));
+        root.addView(reportCard, lp(-1, -2));
+        TextView reportInfo = text("O PixelPal registra somente o nome do aplicativo aberto e o horário da troca. Não coleta mensagens, senhas, fotos ou textos exibidos na tela. O relatório é preparado no aparelho.", 13, 0xFFC4BED6, false);
+        reportCard.addView(reportInfo, lp(-1, -2));
+        LinearLayout reportRow = new LinearLayout(this);
+        reportRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams reportRowLp = lp(-1, 50);
+        reportRowLp.topMargin = dp(12);
+        reportCard.addView(reportRow, reportRowLp);
+        addAction(reportRow, "Prévia do relatório", false, this::previewReport, 1);
+        addAction(reportRow, "Enviar por e-mail", true, this::emailReport, 1);
+
         TextView tip = text("DICA  ·  Seu bichinho fala frases motivacionais e brincalhonas automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para mostrar uma nova frase.", 11, 0xFF928BAE, false);
         tip.setGravity(Gravity.CENTER);
         tip.setPadding(dp(8), dp(17), dp(8), 0);
@@ -323,6 +343,82 @@ public class MainActivity extends Activity {
         prefs.edit().putLong(END_AT, 0L).putInt(DURATION, 25 * 60).putString(MODE, "Pronto").apply();
         status.setText("Tudo pronto para uma nova sessão.");
         updateModeLabel();
+    }
+
+    private String buildDailyReport() {
+        String history = prefs.getString("activity_log", "");
+        long now = System.currentTimeMillis();
+        Calendar day = Calendar.getInstance();
+        day.setTimeInMillis(now);
+        day.set(Calendar.HOUR_OF_DAY, 0);
+        day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0);
+        day.set(Calendar.MILLISECOND, 0);
+        long dayStart = day.getTimeInMillis();
+        Map<String, Long> counts = new HashMap<>();
+        Map<String, Long> durations = new HashMap<>();
+        java.util.ArrayList<Long> times = new java.util.ArrayList<>();
+        java.util.ArrayList<String> packages = new java.util.ArrayList<>();
+        for (String line : history.split("\\n")) {
+            String[] parts = line.split("\\|", 2);
+            if (parts.length != 2) continue;
+            try {
+                long at = Long.parseLong(parts[0]);
+                if (at >= dayStart && at <= now) {
+                    times.add(at);
+                    packages.add(parts[1]);
+                }
+            } catch (NumberFormatException ignored) { }
+        }
+        for (int i = 0; i < times.size(); i++) {
+            String pkg = packages.get(i);
+            counts.put(pkg, counts.containsKey(pkg) ? counts.get(pkg) + 1 : 1L);
+            long end = i + 1 < times.size() ? times.get(i + 1) : now;
+            long minutes = Math.max(0, Math.min(180, (end - times.get(i)) / 60000L));
+            durations.put(pkg, durations.containsKey(pkg) ? durations.get(pkg) + minutes : minutes);
+        }
+        SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+        StringBuilder out = new StringBuilder();
+        out.append("RELATÓRIO DIÁRIO PIXELPAL\nData: ").append(dateFormat.format(new Date(now))).append("\n\n");
+        if (times.isEmpty()) {
+            out.append("Nenhuma troca de aplicativo foi registrada hoje.\n");
+        } else {
+            out.append("Trocas de aplicativo registradas: ").append(times.size()).append("\n\n");
+            for (String pkg : counts.keySet()) {
+                String appName = pkg;
+                try {
+                    appName = getPackageManager().getApplicationLabel(
+                            getPackageManager().getApplicationInfo(pkg, 0)).toString();
+                } catch (Exception ignored) { }
+                out.append("• ").append(appName)
+                        .append(" — ").append(counts.get(pkg)).append(" abertura(s), cerca de ")
+                        .append(durations.get(pkg)).append(" min\n");
+            }
+        }
+        out.append("\nObservação: tempos aproximados, calculados entre mudanças de aplicativo. ");
+        out.append("O PixelPal não lê o conteúdo das telas nem coleta mensagens, senhas ou dados pessoais.");
+        return out.toString();
+    }
+
+    private void previewReport() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Prévia do relatório de hoje")
+                .setMessage(buildDailyReport())
+                .setPositiveButton("Fechar", null)
+                .setNeutralButton("Enviar por e-mail", (dialog, which) -> emailReport())
+                .show();
+    }
+
+    private void emailReport() {
+        Intent email = new Intent(Intent.ACTION_SENDTO);
+        email.setData(Uri.parse("mailto:souzaleite24@gmail.com"));
+        email.putExtra(Intent.EXTRA_SUBJECT, "Relatório diário do PixelPal");
+        email.putExtra(Intent.EXTRA_TEXT, buildDailyReport());
+        try {
+            startActivity(Intent.createChooser(email, "Enviar relatório com"));
+        } catch (Exception e) {
+            status.setText("Nenhum aplicativo de e-mail encontrado. Instale ou configure um e-mail.");
+        }
     }
 
     private void openAccessibilitySettings() {
