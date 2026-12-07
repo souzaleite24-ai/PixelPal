@@ -23,18 +23,23 @@ public class FloatingPetService extends Service {
     private static final String CHANNEL = "pixelpal_companion";
     private static final String PREFS = "pixelpal_session";
     private static final String[] PHRASES = {
-            "Você está indo muito bem! ✨",
-            "Um passo de cada vez. Você consegue!",
-            "Hora de focar, eu estou com você! 🦊",
-            "Respire fundo e continue.",
-            "Pequenas pausas também são importantes.",
-            "Orgulho de você por não desistir!",
-            "Vamos conquistar mais um objetivo?",
-            "Seu esforço de hoje faz diferença!",
-            "Foco ligado! Bora nessa! 💪",
-            "Não precisa ser perfeito, só continuar."
+            "Bora, criatura! Seu sonho não vai se realizar sozinho. 💗",
+            "Levanta esse bumbum fofo e vai! Eu acredito em você. 🦊",
+            "Menos enrolação, mais ação. Mas com carinho, tá? 😤💕",
+            "Você é incrível. Agora prova isso pra você mesma!",
+            "Chega de fugir da tarefa, meu docinho. Vamos vencer!",
+            "Foco, peste adorável! Seu futuro está te esperando. ✨",
+            "Não aceito desistência hoje. Só aceito carinho e progresso!",
+            "Vai lá e arrasa. Se cansar, eu mando você descansar. 😼",
+            "Ei, campeão! Para de duvidar de quem você está virando.",
+            "Abre esse caderno/app e mostra quem manda, fofura!",
+            "Pode reclamar baixinho, mas continua. Eu tô de olho! 👀",
+            "Seu único concorrente é a versão de ontem. Bora superar?",
+            "Você não precisa de motivação: precisa começar. Vem!",
+            "Um passo agora vale mais que mil planos depois. Vai!",
+            "Respira, toma água e volta pro jogo, meu bem. 💖",
+            "Desistir? Hoje não, meu anjo teimoso. 🐾"
     };
-
     private WindowManager wm;
     private View bubble;
     private WindowManager.LayoutParams params;
@@ -85,6 +90,7 @@ public class FloatingPetService extends Service {
                 } else {
                     fox.setEmotion("feliz");
                 }
+                fox.setAnimal(p.getString("pet_type", "raposa"));
                 resizePet(p.getInt("fox_size", 120));
             }
             long request = p.getLong("phrase_request", 0L);
