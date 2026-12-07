@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private TextView timer, status, modeLabel, pauseAction, sizeLabel;
     private ProgressBar progress;
+    private PixelFoxView petPreview;
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -122,8 +123,9 @@ public class MainActivity extends Activity {
         heroLp.topMargin = dp(14);
         root.addView(hero, heroLp);
 
-        PixelFoxView fox = new PixelFoxView(this);
-        hero.addView(fox, lp(164, 164));
+        petPreview = new PixelFoxView(this);
+        petPreview.setAnimal(prefs.getString("pet_type", "raposa"));
+        hero.addView(petPreview, lp(164, 164));
 
         TextView greeting = text("Oi! Vamos focar juntos?", 21, Color.WHITE, true);
         greeting.setGravity(Gravity.CENTER);
@@ -190,7 +192,26 @@ public class MainActivity extends Activity {
         petText.setGravity(Gravity.CENTER_VERTICAL);
         petCard.addView(petText, lp(-1, -2));
 
-        sizeLabel = text("Tamanho da raposa · " + prefs.getInt("fox_size", 120) + " dp", 13, 0xFFFFC36D, true);
+        TextView chooseLabel = text("Escolha seu companheirinho", 13, 0xFFFFC36D, true);
+        LinearLayout.LayoutParams chooseLp = lp(-1, 30);
+        chooseLp.topMargin = dp(12);
+        petCard.addView(chooseLabel, chooseLp);
+
+        LinearLayout animalRowOne = new LinearLayout(this);
+        animalRowOne.setOrientation(LinearLayout.HORIZONTAL);
+        petCard.addView(animalRowOne, lp(-1, 48));
+        addAction(animalRowOne, "🦊  Raposa", false, () -> selectPet("raposa"), 1);
+        addAction(animalRowOne, "🐱  Gatinho", false, () -> selectPet("gato"), 1);
+
+        LinearLayout animalRowTwo = new LinearLayout(this);
+        animalRowTwo.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams animalLp = lp(-1, 48);
+        animalLp.topMargin = dp(7);
+        petCard.addView(animalRowTwo, animalLp);
+        addAction(animalRowTwo, "🐰  Coelhinho", false, () -> selectPet("coelho"), 1);
+        addAction(animalRowTwo, "🐻  Ursinho", false, () -> selectPet("ursinho"), 1);
+
+        sizeLabel = text("Tamanho do bichinho · " + prefs.getInt("fox_size", 120) + " dp", 13, 0xFFFFC36D, true);
         LinearLayout.LayoutParams sizeLabelLp = lp(-1, 28);
         sizeLabelLp.topMargin = dp(12);
         petCard.addView(sizeLabel, sizeLabelLp);
@@ -203,7 +224,7 @@ public class MainActivity extends Activity {
         sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int value, boolean fromUser) {
                 int size = value + 80;
-                sizeLabel.setText("Tamanho da raposa · " + size + " dp");
+                sizeLabel.setText("Tamanho do bichinho · " + size + " dp");
                 if (fromUser) prefs.edit().putInt("fox_size", size).apply();
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
@@ -225,7 +246,7 @@ public class MainActivity extends Activity {
         petCard.addView(phraseRow, phraseLp);
         addAction(phraseRow, "💬  Fazer a raposa falar", false, this::triggerPhrase, 1);
 
-        TextView tip = text("DICA  ·  A raposa fala frases motivacionais automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para mostrar uma nova frase.", 11, 0xFF928BAE, false);
+        TextView tip = text("DICA  ·  Seu bichinho fala frases motivacionais e brincalhonas automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para mostrar uma nova frase.", 11, 0xFF928BAE, false);
         tip.setGravity(Gravity.CENTER);
         tip.setPadding(dp(8), dp(17), dp(8), 0);
         root.addView(tip, lp(-1, -2));
@@ -303,6 +324,15 @@ public class MainActivity extends Activity {
             Intent service = new Intent(this, FloatingPetService.class);
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
         }
+    }
+
+    private void selectPet(String animal) {
+        prefs.edit().putString("pet_type", animal).apply();
+        if (petPreview != null) petPreview.setAnimal(animal);
+        String name = animal.equals("gato") ? "gatinho" : animal.equals("coelho") ? "coelhinho"
+                : animal.equals("ursinho") ? "ursinho" : "raposinha";
+        status.setText("Seu novo companheirinho é o " + name + "! 💕");
+        if (Settings.canDrawOverlays(this)) ensureOverlayIfAllowed();
     }
 
     private void triggerPhrase() {
