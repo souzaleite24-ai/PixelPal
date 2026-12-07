@@ -32,6 +32,12 @@ public class PixelFoxView extends View {
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
 
+    public void setAccessory(String value) {
+        if (value == null) return;
+        accessory = value;
+        invalidate();
+    }
+
     public void setEmotion(String value) {
         if (value == null) return;
         String next = value.toLowerCase();
