@@ -75,6 +75,9 @@ public class FloatingPetService extends Service {
     private int tapCount;
     private long lastTapAt;
     private long lastExternalEventAt;
+    private long lastPetInteractionAt;
+    private long lastIdleReactionAt;
+    private long angryUntil;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -91,6 +94,36 @@ public class FloatingPetService extends Service {
             params.height = dp(size + 58);
             try { wm.updateViewLayout(bubble, params); } catch (Exception ignored) { }
         }
+    }
+
+    private void showDislikeReaction(String phrase) {
+        if (speech != null) {
+            speech.setText(phrase);
+            speech.setVisibility(View.VISIBLE);
+            lastPhraseAt = System.currentTimeMillis();
+        }
+        angryUntil = System.currentTimeMillis() + 1900L;
+        if (fox != null) {
+            fox.setEmotion("bravo");
+            fox.animate().cancel();
+            fox.setTranslationX(0f);
+            fox.setTranslationY(0f);
+            // Pequena cabeçada/batida de patinha: o mascote dá três toquinhos visíveis.
+            fox.animate().translationX(dp(10)).translationY(dp(8)).setDuration(85L)
+                    .withEndAction(() -> fox.animate().translationX(dp(-9)).translationY(dp(-2))
+                            .setDuration(80L).withEndAction(() ->
+                                    fox.animate().translationX(0f).translationY(0f)
+                                            .setDuration(110L).start()).start()).start();
+        }
+        speakAndSound(phrase);
+    }
+
+    private String ignoredPhrase() {
+        String animal = getSharedPreferences(PREFS, MODE_PRIVATE).getString("pet_type", "raposa");
+        if ("gato".equals(animal)) return "MIAU! Você me esqueceu?! Quero atenção e carinho! 🐾";
+        if ("coelho".equals(animal)) return "O-oi... você ainda lembra de mim? Fiquei aqui esperando... 🥺";
+        if ("ursinho".equals(animal)) return "Ei, meu bem! Até ursinho precisa de atenção. Me dá um carinho! 🧸";
+        return "Alôôô! Sua raposinha está sendo ignorada! Uma patadinha pra você! 🦊";
     }
 
     private void showPhrase() {
@@ -191,16 +224,16 @@ public class FloatingPetService extends Service {
             if (externalAt > lastExternalEventAt) {
                 lastExternalEventAt = externalAt;
                 String reaction = p.getString("external_event_message", "Você abriu outro aplicativo. Vamos nessa!");
-                if (speech != null) {
-                    speech.setText(reaction);
-                    speech.setVisibility(View.VISIBLE);
-                    lastPhraseAt = System.currentTimeMillis();
-                    speakAndSound(reaction);
-                }
-                if (fox != null) fox.setEmotion("animado");
+                showDislikeReaction("Ei! Você saiu do PixelPal e me deixou aqui! Volta pra me dar atenção! 🥺");
             }
             long request = p.getLong("phrase_request", 0L);
             long now = System.currentTimeMillis();
+            if (now - lastPetInteractionAt >= 60000L
+                    && now - lastIdleReactionAt >= 120000L) {
+                lastIdleReactionAt = now;
+                showDislikeReaction(ignoredPhrase());
+            }
+            if (fox != null && now < angryUntil) fox.setEmotion("bravo");
             if (request != lastPhraseRequest) {
                 lastPhraseRequest = request;
                 showPhrase();
@@ -277,6 +310,7 @@ public class FloatingPetService extends Service {
             @Override public boolean onTouch(View view, MotionEvent event) {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
+                        lastPetInteractionAt = System.currentTimeMillis();
                         startX = event.getRawX();
                         startY = event.getRawY();
                         originalX = params.x;
@@ -335,6 +369,8 @@ public class FloatingPetService extends Service {
         }
         resizePet(getSharedPreferences(PREFS, MODE_PRIVATE).getInt("fox_size", 120));
         lastPhraseAt = 0;
+        lastPetInteractionAt = System.currentTimeMillis();
+        lastIdleReactionAt = 0L;
         lastPhraseRequest = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("phrase_request", 0L);
         showPhrase();
         handler.post(refresh);
