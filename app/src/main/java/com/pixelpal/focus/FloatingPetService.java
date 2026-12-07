@@ -362,6 +362,7 @@ public class FloatingPetService extends Service {
     }
 
     // Momentos sociais espontâneos entre os dois mascotes.
+    // Momentos sociais espontâneos entre os mascotes: 16 cenas em rotação.
     private void showBuddyMoment() {
         if (speech == null || buddy == null || fox == null) return;
         String[] moments = {
@@ -372,7 +373,15 @@ public class FloatingPetService extends Service {
                 "Dupla de abraço! Um, dois... aperta! 🤗",
                 "Olha o que eu sei fazer! *dancinha* 💃",
                 "Não fica emburrado, vem brincar comigo! 🥺",
-                "Missão secreta: proteger nosso humano! 🛡️"
+                "Missão secreta: proteger nosso humano! 🛡️",
+                "Pega-pega! Você não me alcança! 🏃",
+                "Shhh... vamos tirar uma sonequinha juntos. 😴",
+                "Pedra, papel ou patinha? Valendo! ✊",
+                "Olha só! Aprendi um truque novo! ⭐",
+                "Hoje eu mando... brincadeira, somos uma equipe! 😼",
+                "Vamos fazer uma pose para a foto! 📸",
+                "Correio elegante: você é meu melhor amigo! 💌",
+                "Alerta de festa! Dancinha da vitória! 🎉"
         };
         int index = (int) ((System.currentTimeMillis() / 24000L) % moments.length);
         speech.setText(moments[index]);
@@ -382,7 +391,7 @@ public class FloatingPetService extends Service {
         fox.animate().cancel();
         buddy.setAlpha(1f);
         fox.setEmotion("animado");
-        buddy.setEmotion(index == 6 ? "feliz" : "animado");
+        buddy.setEmotion((index == 6 || index == 9) ? "feliz" : "animado");
         switch (index) {
             case 0:
                 buddy.animate().translationX(dp(18)).translationY(dp(-14)).rotationBy(12)
@@ -393,6 +402,7 @@ public class FloatingPetService extends Service {
                 break;
             case 1:
             case 4:
+            case 14:
                 buddy.animate().translationX(dp(24)).scaleX(1.16f).scaleY(1.16f)
                         .setDuration(500).withEndAction(() -> buddy.animate()
                         .translationX(0).scaleX(1f).scaleY(1f).setDuration(420).start()).start();
@@ -401,6 +411,7 @@ public class FloatingPetService extends Service {
                 break;
             case 2:
             case 5:
+            case 15:
                 buddy.animate().translationY(-dp(24)).rotationBy(18).setDuration(260)
                         .withEndAction(() -> buddy.animate().translationY(0).rotationBy(-18)
                         .setDuration(260).start()).start();
@@ -420,6 +431,51 @@ public class FloatingPetService extends Service {
                 fox.setEmotion("surpreso");
                 buddy.animate().translationX(dp(20)).alpha(1f).setDuration(450)
                         .withEndAction(() -> { buddy.animate().translationX(0).setDuration(350).start(); fox.setEmotion("feliz"); }).start();
+                break;
+            case 7:
+            case 12:
+                buddy.animate().translationX(dp(12)).translationY(-dp(12)).rotationBy(360)
+                        .setDuration(700).withEndAction(() -> buddy.animate()
+                        .translationX(0).translationY(0).setDuration(250).start()).start();
+                fox.animate().rotationBy(-360).setDuration(700).start();
+                break;
+            case 8: // Pega-pega: aproximação e fuga.
+                buddy.animate().translationX(dp(30)).setDuration(260)
+                        .withEndAction(() -> buddy.animate().translationX(dp(-12))
+                        .setDuration(260).withEndAction(() -> buddy.animate().translationX(0)
+                        .setDuration(220).start()).start()).start();
+                fox.animate().translationX(dp(-12)).setDuration(260)
+                        .withEndAction(() -> fox.animate().translationX(0).setDuration(260).start()).start();
+                break;
+            case 9: // Soneca sincronizada.
+                fox.setEmotion("pausa");
+                buddy.setEmotion("pausa");
+                fox.animate().scaleY(0.82f).setDuration(420)
+                        .withEndAction(() -> fox.animate().scaleY(1f).setDuration(420).start()).start();
+                buddy.animate().scaleY(0.82f).setDuration(420)
+                        .withEndAction(() -> buddy.animate().scaleY(1f).setDuration(420).start()).start();
+                break;
+            case 10: // Pedra, papel ou patinha.
+                buddy.animate().rotationBy(45).setDuration(180)
+                        .withEndAction(() -> buddy.animate().rotationBy(-90).setDuration(180)
+                        .withEndAction(() -> buddy.animate().rotationBy(45).setDuration(180).start()).start()).start();
+                fox.animate().rotationBy(-45).setDuration(180)
+                        .withEndAction(() -> fox.animate().rotationBy(90).setDuration(180)
+                        .withEndAction(() -> fox.animate().rotationBy(-45).setDuration(180).start()).start()).start();
+                break;
+            case 11: // Truque novo.
+                buddy.animate().translationY(-dp(32)).rotationBy(360).setDuration(620)
+                        .withEndAction(() -> buddy.animate().translationY(0).setDuration(220).start()).start();
+                fox.animate().scaleX(1.18f).scaleY(1.18f).setDuration(250)
+                        .withEndAction(() -> fox.animate().scaleX(1f).scaleY(1f).setDuration(250).start()).start();
+                break;
+            case 13: // Pose para foto.
+                fox.setEmotion("feliz");
+                buddy.setEmotion("feliz");
+                fox.animate().rotationBy(-8).setDuration(220)
+                        .withEndAction(() -> fox.animate().rotationBy(8).setDuration(220).start()).start();
+                buddy.animate().rotationBy(8).setDuration(220)
+                        .withEndAction(() -> buddy.animate().rotationBy(-8).setDuration(220).start()).start();
                 break;
             default:
                 buddy.animate().rotationBy(360).setDuration(650).start();
