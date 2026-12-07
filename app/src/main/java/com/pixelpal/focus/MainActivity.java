@@ -286,7 +286,14 @@ public class MainActivity extends Activity {
         addAction(interactionRow, prefs.getBoolean("screen_reading_enabled", false)
                 ? "📖  Leitura de Tela: ligada" : "📖  Leitura de Tela: desligada",
                 false, this::toggleScreenReading, 1);
-        LinearLayout selectAppsRow = new LinearLayout(this);\n        selectAppsRow.setOrientation(LinearLayout.HORIZONTAL);\n        LinearLayout.LayoutParams selectAppsLp = lp(-1, 50);\n        selectAppsLp.topMargin = dp(7);\n        interactionCard.addView(selectAppsRow, selectAppsLp);\n        addAction(selectAppsRow, "Escolher aplicativos", false, this::chooseTextCaptureApps, 1);\n\n        LinearLayout accessibilityRow = new LinearLayout(this);
+        LinearLayout selectAppsRow = new LinearLayout(this);
+        selectAppsRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams selectAppsLp = lp(-1, 50);
+        selectAppsLp.topMargin = dp(7);
+        interactionCard.addView(selectAppsRow, selectAppsLp);
+        addAction(selectAppsRow, "Escolher aplicativos", false, this::chooseTextCaptureApps, 1);
+
+        LinearLayout accessibilityRow = new LinearLayout(this);
         accessibilityRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams accessibilityRowLp = lp(-1, 50);
         accessibilityRowLp.topMargin = dp(7);
@@ -514,7 +521,7 @@ public class MainActivity extends Activity {
         boolean enabled = !prefs.getBoolean("screen_reading_enabled", false);
         prefs.edit().putBoolean("screen_reading_enabled", enabled).apply();
         status.setText(enabled
-                ? "Leitura de Tela ativada. O texto visível é analisado apenas em memória."
+                ? "Leitura de Tela ativada. Somente os apps escolhidos podem ter trechos guardados."
                 : "Leitura de Tela desativada.");
         buildScreen();
     }
@@ -534,7 +541,7 @@ public class MainActivity extends Activity {
             if (pkg.equals(getPackageName()) || pkg.contains("bank") || pkg.contains("banco")
                     || pkg.contains("wallet") || pkg.contains("mail") || pkg.contains("email")
                     || pkg.contains("gmail") || pkg.contains("whatsapp") || pkg.contains("telegram")
-                    || pkg.contains("messenger") || pkg.contains("sms") || pkg.contains("message")
+                    || pkg.contains("messenger") || pkg.contains("sms") || pkg.contains("message")\n                    || pkg.contains("browser") || pkg.contains("chrome") || pkg.contains("firefox")\n                    || pkg.contains("instagram") || pkg.contains("facebook") || pkg.contains("tiktok")
                     || pkg.contains("password") || pkg.contains("authenticator")
                     || pkg.contains("keyboard") || pkg.contains("inputmethod")) continue;
             safeApps.add(app);
