@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pixelpal_accessibility_description">Detecta somente a troca e abertura de aplicativos para exibir reações do mascote. Não lê o conteúdo das telas.</string>
+</resources>
