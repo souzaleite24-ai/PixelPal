@@ -12,6 +12,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -47,6 +52,9 @@ public class FloatingPetService extends Service {
     private TextView speech;
     private final Handler handler = new Handler();
     private int currentSize = -1;
+    private TextToSpeech voice;
+    private boolean voiceReady;
+    private long lastSpokenAt;
     private long lastPhraseAt;
     private long lastPhraseRequest = -1;
     private int phraseIndex;
@@ -73,10 +81,76 @@ public class FloatingPetService extends Service {
 
     private void showPhrase() {
         if (speech == null) return;
-        speech.setText(PHRASES[phraseIndex % PHRASES.length]);
+        String phrase = PHRASES[phraseIndex % PHRASES.length];
         phraseIndex++;
+        speech.setText(phrase);
         speech.setVisibility(View.VISIBLE);
         lastPhraseAt = System.currentTimeMillis();
+        speakAndSound(phrase);
+    }
+
+    private void speakAndSound(String phrase) {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!p.getBoolean("sound_enabled", true)) return;
+        String animal = p.getString("pet_type", "raposa");
+        playAnimalSound(animal);
+        if (voiceReady && voice != null && System.currentTimeMillis() - lastSpokenAt > 3500L) {
+            lastSpokenAt = System.currentTimeMillis();
+            voice.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "pixelpal_phrase");
+        }
+    }
+
+    private void playAnimalSound(String animal) {
+        new Thread(() -> {
+            final int rate = 22050;
+            final int duration = "ursinho".equals(animal) ? 620 : 430;
+            final int count = rate * duration / 1000;
+            short[] data = new short[count];
+            for (int i = 0; i < count; i++) {
+                double t = (double) i / rate;
+                double p = (double) i / count;
+                double f;
+                double wave;
+                if ("gato".equals(animal)) {
+                    f = 720 - 260 * p;
+                    wave = Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(4 * Math.PI * f * t);
+                } else if ("coelho".equals(animal)) {
+                    f = 920 + 480 * Math.sin(p * Math.PI * 3);
+                    wave = Math.sin(2 * Math.PI * f * t);
+                } else if ("ursinho".equals(animal)) {
+                    f = 105 - 38 * p;
+                    wave = Math.sin(2 * Math.PI * f * t) + 0.55 * Math.sin(2 * Math.PI * f * 1.7 * t);
+                } else {
+                    f = 620 + 560 * Math.sin(p * Math.PI * 2);
+                    wave = Math.sin(2 * Math.PI * f * t) + 0.25 * Math.sin(2 * Math.PI * f * 2.4 * t);
+                }
+                double envelope = Math.min(1.0, p * 12) * Math.min(1.0, (1.0 - p) * 10);
+                if ("coelho".equals(animal)) envelope *= Math.sin(p * Math.PI * 6) > 0 ? 1.0 : 0.22;
+                data[i] = (short) (Math.max(-1, Math.min(1, wave * envelope * 0.22)) * 32767);
+            }
+            AudioTrack track = null;
+            try {
+                track = new AudioTrack.Builder()
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                        .setAudioFormat(new AudioFormat.Builder()
+                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                .setSampleRate(rate)
+                                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                        .setBufferSizeInBytes(data.length * 2)
+                        .setTransferMode(AudioTrack.MODE_STATIC).build();
+                track.write(data, 0, data.length);
+                track.play();
+                Thread.sleep(duration + 80L);
+            } catch (Exception ignored) {
+            } finally {
+                if (track != null) {
+                    try { track.stop(); } catch (Exception ignored) { }
+                    track.release();
+                }
+            }
+        }, "PixelPalAnimalSound").start();
     }
 
     private final Runnable refresh = new Runnable() {
@@ -104,6 +178,7 @@ public class FloatingPetService extends Service {
                     speech.setText(reaction);
                     speech.setVisibility(View.VISIBLE);
                     lastPhraseAt = System.currentTimeMillis();
+                    speakAndSound(reaction);
                 }
                 if (fox != null) fox.setEmotion("animado");
             }
@@ -124,6 +199,14 @@ public class FloatingPetService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         createNotificationChannel();
+        voice = new TextToSpeech(getApplicationContext(), result -> {
+            if (result == TextToSpeech.SUCCESS && voice != null) {
+                int languageResult = voice.setLanguage(new Locale("pt", "BR"));
+                voice.setSpeechRate(1.02f);
+                voiceReady = languageResult != TextToSpeech.LANG_MISSING_DATA
+                        && languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
+            }
+        });
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
@@ -260,6 +343,11 @@ public class FloatingPetService extends Service {
         handler.removeCallbacks(refresh);
         if (wm != null && bubble != null) {
             try { wm.removeView(bubble); } catch (Exception ignored) { }
+        }
+        if (voice != null) {
+            voice.stop();
+            voice.shutdown();
+            voice = null;
         }
         super.onDestroy();
     }
