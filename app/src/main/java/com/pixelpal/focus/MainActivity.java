@@ -393,15 +393,15 @@ public class MainActivity extends Activity {
         int xp = prefs.getInt("pet_xp", 0);
         int level = prefs.getInt("pet_level", 1);
         StringBuilder message = new StringBuilder();
-        message.append("Nível de amizade: ").append(level).append("/10\\n")
-                .append("Pontos de carinho: ").append(xp).append("\\n\\n");
+        message.append("Nível de amizade: ").append(level).append("/10\n")
+                .append("Pontos de carinho: ").append(xp).append("\n\n");
         if (memory.isEmpty()) message.append("Ainda estamos começando nossa história. Faça carinho no mascote para criar lembranças!");
         else {
             String[] lines = memory.split("\\n");
             int start = Math.max(0, lines.length - 10);
             for (int i = lines.length - 1; i >= start; i--) {
                 String[] parts = lines[i].split("\\|", 2);
-                if (parts.length == 2) message.append("• ").append(parts[1]).append("\\n");
+                if (parts.length == 2) message.append("• ").append(parts[1]).append("\n");
             }
         }
         new android.app.AlertDialog.Builder(this).setTitle("Memórias do PixelPal")
