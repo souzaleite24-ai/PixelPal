@@ -80,6 +80,7 @@ public class FloatingPetService extends Service {
     private long angryUntil;
     private PixelFoxView buddy;
     private long lastBuddyAt;
+    private long lastWorldEventAt;
     private int petLevel = 1;
     // Física do minijogo: o mascote quica pelas quatro bordas da tela.
     private float ballVelocityX;
@@ -188,6 +189,9 @@ public class FloatingPetService extends Service {
         if ("provocadora".equals(personality)) return base + " Duvido você conseguir me impressionar! 😼";
         if ("dramática".equals(personality)) return "MEU DEUS! " + base + " Vou desmaiar de emoção! 🎭";
         if ("carinhosa".equals(personality)) return base + " Estou muito orgulhoso de você. 💗";
+        if ("timida".equals(personality)) return base + " E-eu só queria ficar pertinho... 👉👈";
+        if ("competitiva".equals(personality)) return base + " Aposto que não consegue me vencer! 🏆";
+        if ("curiosa".equals(personality)) return base + " Mas e se a gente descobrir algo novo? 🔎";
         return base + " Hahaha! Você não escapa da diversão! 😂";
     }
 
@@ -381,7 +385,16 @@ public class FloatingPetService extends Service {
                 "Hoje eu mando... brincadeira, somos uma equipe! 😼",
                 "Vamos fazer uma pose para a foto! 📸",
                 "Correio elegante: você é meu melhor amigo! 💌",
-                "Alerta de festa! Dancinha da vitória! 🎉"
+                "Alerta de festa! Dancinha da vitória! 🎉",
+                "Vamos dividir nosso lanchinho imaginário? 🍪",
+                "Batalha de caretas! Quem rir primeiro perde! 😜",
+                "Abrigo da chuva! Junta aqui comigo! ☔",
+                "Está frio? Chega mais para um abraço quentinho! 🧣",
+                "Acorda, dorminhoco! O dia está cheio de aventuras! ☀️",
+                "Shhh... ouvi um barulhinho misterioso! 👀",
+                "Eu te desafio para uma corrida até ali! 🏁",
+                "Vamos construir uma cabaninha de cobertores! 🏕️",
+                "Hoje é dia de inventar um apelido carinhoso! 💌"
         };
         int index = (int) ((System.currentTimeMillis() / 24000L) % moments.length);
         speech.setText(moments[index]);
@@ -486,6 +499,31 @@ public class FloatingPetService extends Service {
         remember("Os mascotes tiveram um momento social: " + moments[index]);
     }
 
+    private void showWorldEvent(String message) {
+        if (speech != null) {
+            speech.setText(message);
+            speech.setVisibility(View.VISIBLE);
+            lastPhraseAt = System.currentTimeMillis();
+        }
+        if (fox != null) {
+            fox.setEmotion("animado");
+            fox.animate().cancel();
+            fox.animate().rotationBy(18f).scaleX(1.12f).scaleY(1.12f)
+                    .setDuration(260L).withEndAction(() -> {
+                        if (fox != null) fox.animate().rotationBy(-18f)
+                                .scaleX(1f).scaleY(1f).setDuration(260L).start();
+                    }).start();
+        }
+        if (buddy != null) {
+            buddy.setEmotion("feliz");
+            buddy.animate().cancel();
+            buddy.animate().translationY(-dp(20)).setDuration(280L)
+                    .withEndAction(() -> buddy.animate().translationY(0).setDuration(280L).start()).start();
+        }
+        addBondPoints(2);
+        remember("Evento do mundo vivo: " + message);
+    }
+
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -504,6 +542,7 @@ public class FloatingPetService extends Service {
                     fox.setEmotion("feliz");
                 }
                 fox.setAnimal(p.getString("pet_type", "raposa"));
+                fox.setAccessory(p.getString("pet_accessory", "none"));
                 resizePet(p.getInt("fox_size", 120));
                 if (buddy != null) {
                     String[] friends = {"gato", "coelho", "ursinho", "raposa"};
@@ -511,11 +550,33 @@ public class FloatingPetService extends Service {
                     String friend = "gato";
                     for (String candidate : friends) if (!candidate.equals(selected)) { friend = candidate; break; }
                     buddy.setAnimal(friend);
+                    buddy.setAccessory(p.getString("pet_accessory", "none"));
                 }
                 if (nowBuddyDue()) {
                     lastBuddyAt = System.currentTimeMillis();
                     showBuddyMoment();
                 }
+            }
+            long specialAt = p.getLong("pet_special_at", 0L);
+            if (specialAt > lastExternalEventAt) {
+                lastExternalEventAt = specialAt;
+                showWorldEvent(p.getString("pet_special_message", "Evento surpresa! 🐾"));
+            }
+            long nowForWorld = System.currentTimeMillis();
+            if (p.getBoolean("world_events_enabled", true)
+                    && nowForWorld - lastWorldEventAt > 210000L) {
+                lastWorldEventAt = nowForWorld;
+                String[] events = {
+                        "O sol apareceu! Os mascotes estão cheios de energia! ☀️",
+                        "Parece que vai chover... hora de brincar dentro de casa! ☔",
+                        "Pausa para um lanchinho imaginário! 🍓",
+                        "Os mascotes inventaram uma competição de pulinhos! 🐾",
+                        "Um momento tranquilo para descansar juntinhos. 🌙",
+                        "Uma estrelinha cadente! Faça um pedido! ✨",
+                        "Dia de festa no mundinho PixelPal! 🎊"
+                };
+                int eventIndex = (int) ((nowForWorld / 210000L) % events.length);
+                showWorldEvent(events[eventIndex]);
             }
             long externalAt = p.getLong("external_event_at", 0L);
             if (externalAt > lastExternalEventAt) {
