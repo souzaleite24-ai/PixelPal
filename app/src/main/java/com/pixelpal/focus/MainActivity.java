@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
         petText.setGravity(Gravity.CENTER_VERTICAL);
         petCard.addView(petText, lp(-1, -2));
 
-        sizeLabel = text("Tamanho da raposa · " + prefs.getInt("fox_size", 120) + "%", 13, 0xFFFFC36D, true);
+        sizeLabel = text("Tamanho da raposa · " + prefs.getInt("fox_size", 120) + " dp", 13, 0xFFFFC36D, true);
         LinearLayout.LayoutParams sizeLabelLp = lp(-1, 28);
         sizeLabelLp.topMargin = dp(12);
         petCard.addView(sizeLabel, sizeLabelLp);
@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
         sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int value, boolean fromUser) {
                 int size = value + 80;
-                sizeLabel.setText("Tamanho da raposa · " + size + "%");
+                sizeLabel.setText("Tamanho da raposa · " + size + " dp");
                 if (fromUser) prefs.edit().putInt("fox_size", size).apply();
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
@@ -225,7 +225,7 @@ public class MainActivity extends Activity {
         petCard.addView(phraseRow, phraseLp);
         addAction(phraseRow, "💬  Fazer a raposa falar", false, this::triggerPhrase, 1);
 
-        TextView tip = text("DICA  ·  A raposa fala frases motivacionais automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para ouvir uma nova frase na tela.", 11, 0xFF928BAE, false);
+        TextView tip = text("DICA  ·  A raposa fala frases motivacionais automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para mostrar uma nova frase.", 11, 0xFF928BAE, false);
         tip.setGravity(Gravity.CENTER);
         tip.setPadding(dp(8), dp(17), dp(8), 0);
         root.addView(tip, lp(-1, -2));
