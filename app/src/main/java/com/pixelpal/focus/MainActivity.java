@@ -268,6 +268,21 @@ public class MainActivity extends Activity {
                 ? "😈  Modo debochado ligado" : "😊  Modo debochado desligado",
                 false, this::toggleRoastMode, 1);
 
+        LinearLayout funRow = new LinearLayout(this);
+        funRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams funLp = lp(-1, 48);
+        funLp.topMargin = dp(8);
+        petCard.addView(funRow, funLp);
+        addAction(funRow, "🎭  Personalidade", false, this::choosePersonality, 1);
+        addAction(funRow, "🎙️  Voz", false, this::chooseVoice, 1);
+
+        LinearLayout memoryRow = new LinearLayout(this);
+        memoryRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams memoryLp = lp(-1, 48);
+        memoryLp.topMargin = dp(7);
+        petCard.addView(memoryRow, memoryLp);
+        addAction(memoryRow, "📖  Memórias e evolução", false, this::showPetMemory, 1);
+
         sectionTitle(root, "INTERAÇÃO COM OUTROS APLICATIVOS");
         LinearLayout interactionCard = column();
         interactionCard.setPadding(dp(16), dp(15), dp(16), dp(15));
@@ -346,6 +361,56 @@ public class MainActivity extends Activity {
         p.setMargins(dp(4), 0, dp(4), 0);
         parent.addView(b, p);
         return b;
+    }
+
+    private void choosePersonality() {
+        String[] options = {"Brincalhona", "Carinhosa", "Provocadora", "Dramática"};
+        String[] values = {"brincalhona", "carinhosa", "provocadora", "dramática"};
+        int current = java.util.Arrays.asList(values).indexOf(
+                prefs.getString("pet_personality", "brincalhona"));
+        new android.app.AlertDialog.Builder(this).setTitle("Personalidade do mascote")
+                .setSingleChoiceItems(options, Math.max(0, current), (dialog, which) -> {
+                    prefs.edit().putString("pet_personality", values[which]).apply();
+                    status.setText("Personalidade alterada para " + options[which] + "! 🎭");
+                    dialog.dismiss();
+                }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void chooseVoice() {
+        String[] options = {"Cartoon", "Suave", "Agitada", "Grave"};
+        String[] values = {"cartoon", "suave", "agitada", "grave"};
+        int current = java.util.Arrays.asList(values).indexOf(prefs.getString("voice_style", "cartoon"));
+        new android.app.AlertDialog.Builder(this).setTitle("Voz do mascote")
+                .setSingleChoiceItems(options, Math.max(0, current), (dialog, which) -> {
+                    prefs.edit().putString("voice_style", values[which]).apply();
+                    status.setText("Voz atualizada! A próxima fala já usará o novo estilo. 🎙️");
+                    dialog.dismiss();
+                }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void showPetMemory() {
+        String memory = prefs.getString("pet_memory", "");
+        int xp = prefs.getInt("pet_xp", 0);
+        int level = prefs.getInt("pet_level", 1);
+        StringBuilder message = new StringBuilder();
+        message.append("Nível de amizade: ").append(level).append("/10\\n")
+                .append("Pontos de carinho: ").append(xp).append("\\n\\n");
+        if (memory.isEmpty()) message.append("Ainda estamos começando nossa história. Faça carinho no mascote para criar lembranças!");
+        else {
+            String[] lines = memory.split("\\n");
+            int start = Math.max(0, lines.length - 10);
+            for (int i = lines.length - 1; i >= start; i--) {
+                String[] parts = lines[i].split("\\|", 2);
+                if (parts.length == 2) message.append("• ").append(parts[1]).append("\\n");
+            }
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("Memórias do PixelPal")
+                .setMessage(message.toString())
+                .setPositiveButton("Apagar memórias", (dialog, which) -> {
+                    prefs.edit().remove("pet_memory").putInt("pet_xp", 0).putInt("pet_level", 1).apply();
+                    status.setText("Memórias apagadas e amizade reiniciada.");
+                })
+                .setNegativeButton("Fechar", null).show();
     }
 
     private void toggleSounds() {
