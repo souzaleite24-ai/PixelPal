@@ -325,7 +325,16 @@ public class MainActivity extends Activity {
         updateModeLabel();
     }
 
-    private void openAccessibilitySettings() {\n        status.setText("Nas configurações, abra PixelPal em Serviços instalados e ative a permissão. Você pode desligá-la quando quiser.");\n        try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }\n        catch (Exception e) { status.setText("Não foi possível abrir as configurações de Acessibilidade."); }\n    }\n\n    private void activateOverlay() {
+    private void openAccessibilitySettings() {
+        status.setText("Nas configurações, abra PixelPal em Serviços instalados e ative a permissão. Você pode desligá-la quando quiser.");
+        try {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        } catch (Exception e) {
+            status.setText("Não foi possível abrir as configurações de Acessibilidade.");
+        }
+    }
+
+    private void activateOverlay() {
         if (!Settings.canDrawOverlays(this)) {
             Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
             startActivity(i);
