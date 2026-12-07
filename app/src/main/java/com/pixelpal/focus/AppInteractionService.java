@@ -94,7 +94,9 @@ public class AppInteractionService extends AccessibilityService {
         // Evita analisar telas de autenticação, bancos, carteiras e gerenciadores de senhas.
         if (pkg.contains("bank") || pkg.contains("banco") || pkg.contains("wallet")
                 || pkg.contains("password") || pkg.contains("authenticator")
-                || pkg.contains("gerenciador")) return;
+                || pkg.contains("gerenciador") || pkg.contains("inputmethod")
+                || pkg.contains("keyboard") || pkg.contains("latinime")
+                || pkg.contains("swiftkey") || pkg.contains("gboard")) return;
 
         AccessibilityNodeInfo root = null;
         try {
