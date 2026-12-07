@@ -45,6 +45,20 @@ public class FloatingPetService extends Service {
             "Respira, toma água e volta pro jogo, meu bem. 💖",
             "Desistir? Hoje não, meu anjo teimoso. 🐾"
     };
+    private static final String[] ROAST_PHRASES = {
+            "Porra, bora focar! Sua tarefa não vai se fazer sozinha. 😈",
+            "Caralho, levanta daí e começa! Você consegue, criatura.",
+            "Ô peste, menos enrolação e mais ação. Anda logo! 😂",
+            "Tá de sacanagem com esse botão de procrastinar? Vai estudar!",
+            "Acorda, desgrama! Seu futuro não vai esperar você terminar o scroll.",
+            "Que porra de pausa eterna é essa? Bora voltar com carinho. 💗",
+            "Para de dar mole, criatura! Faz só mais cinco minutinhos.",
+            "Você é teimoso pra caramba, mas eu ainda acredito em você.",
+            "Vai, cacete! Um passinho de cada vez e sem drama.",
+            "Se a preguiça pagasse boleto, você tava milionário. Agora vai!",
+            "Chega de fugir, peste adorável. Enfrenta essa tarefa!",
+            "Respira, toma água e volta pro foco, sua lenda do caos. 😤"
+    };
     private WindowManager wm;
     private View bubble;
     private WindowManager.LayoutParams params;
@@ -81,7 +95,10 @@ public class FloatingPetService extends Service {
 
     private void showPhrase() {
         if (speech == null) return;
-        String phrase = PHRASES[phraseIndex % PHRASES.length];
+        SharedPreferences preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean roastMode = preferences.getBoolean("roast_mode", false);
+        String[] selectedPhrases = roastMode ? ROAST_PHRASES : PHRASES;
+        String phrase = selectedPhrases[phraseIndex % selectedPhrases.length];
         phraseIndex++;
         speech.setText(phrase);
         speech.setVisibility(View.VISIBLE);
