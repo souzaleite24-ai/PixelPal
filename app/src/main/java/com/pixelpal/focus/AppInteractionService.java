@@ -29,8 +29,8 @@ public class AppInteractionService extends AccessibilityService {
         long wallTime = System.currentTimeMillis();
         SharedPreferences prefs = getSharedPreferences("pixelpal_session", MODE_PRIVATE);
 
-        // A leitura é opcional. O texto existe apenas em memória durante esta análise:
-        // campos editáveis/senhas são ignorados e nenhum trecho é salvo ou enviado.
+        // A captura é opcional e limitada aos aplicativos escolhidos pelo usuário.
+        // Campos editáveis/senhas são ignorados; trechos passam por filtros básicos e ficam locais.
         if (prefs.getBoolean("screen_reading_enabled", false)
                 && isCaptureAppAllowed(prefs, packageName)
                 && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
