@@ -275,7 +275,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams interactionLp = lp(-1, -2);
         interactionLp.topMargin = dp(2);
         root.addView(interactionCard, interactionLp);
-        TextView interactionInfo = text("Com Acessibilidade ativada, os bichinhos percebem quando você abre apps e registram ações gerais como toques, rolagens e seleções. Não leem mensagens, senhas, textos digitados ou o conteúdo das telas.", 13, 0xFFC4BED6, false);
+        TextView interactionInfo = text("Com Acessibilidade ativada, os bichinhos percebem aberturas de apps e ações gerais. A Leitura de Tela é opcional: analisa textos visíveis em memória para gerar reações, mas ignora campos editáveis e senhas. O conteúdo não é salvo nem enviado.", 13, 0xFFC4BED6, false);
         interactionInfo.setGravity(Gravity.CENTER_VERTICAL);
         interactionCard.addView(interactionInfo, lp(-1, -2));
         LinearLayout interactionRow = new LinearLayout(this);
@@ -283,7 +283,15 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams interactionRowLp = lp(-1, 50);
         interactionRowLp.topMargin = dp(12);
         interactionCard.addView(interactionRow, interactionRowLp);
-        addAction(interactionRow, "Configurar Acessibilidade", true, this::openAccessibilitySettings, 1);
+        addAction(interactionRow, prefs.getBoolean("screen_reading_enabled", false)
+                ? "📖  Leitura de Tela: ligada" : "📖  Leitura de Tela: desligada",
+                false, this::toggleScreenReading, 1);
+        LinearLayout accessibilityRow = new LinearLayout(this);
+        accessibilityRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams accessibilityRowLp = lp(-1, 50);
+        accessibilityRowLp.topMargin = dp(7);
+        interactionCard.addView(accessibilityRow, accessibilityRowLp);
+        addAction(accessibilityRow, "Configurar Acessibilidade", true, this::openAccessibilitySettings, 1);
 
         sectionTitle(root, "RELATÓRIO DE ATIVIDADE");
         LinearLayout reportCard = column();
@@ -459,7 +467,7 @@ public class MainActivity extends Activity {
             }
         }
         out.append("\nObservação: tempos aproximados, calculados entre mudanças de aplicativo. ");
-        out.append("O PixelPal conta apenas tipos de interação fornecidos pelo Android. Não lê o conteúdo das telas, mensagens, senhas ou o que você digita.");
+        out.append("A Leitura de Tela, se ativada, analisa texto visível temporariamente para gerar reações. Campos editáveis e senhas são ignorados; o conteúdo não é salvo nem enviado.");
         return out.toString();
     }
 
@@ -482,6 +490,15 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             status.setText("Nenhum aplicativo de e-mail encontrado. Instale ou configure um e-mail.");
         }
+    }
+
+    private void toggleScreenReading() {
+        boolean enabled = !prefs.getBoolean("screen_reading_enabled", false);
+        prefs.edit().putBoolean("screen_reading_enabled", enabled).apply();
+        status.setText(enabled
+                ? "Leitura de Tela ativada. O texto visível é analisado apenas em memória."
+                : "Leitura de Tela desativada.");
+        buildScreen();
     }
 
     private void openAccessibilitySettings() {
