@@ -26,6 +26,7 @@ public class FloatingPetService extends Service {
     private View bubble;
     private WindowManager.LayoutParams params;
     private TextView countdown, mood;
+    private PixelFoxView fox;
     private final Handler handler = new Handler();
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
@@ -35,7 +36,19 @@ public class FloatingPetService extends Service {
                 long sec = end > 0 ? Math.max(0, (end - System.currentTimeMillis() + 999) / 1000) : p.getInt("duration", 25 * 60);
                 countdown.setText(String.format(Locale.getDefault(), "%02d:%02d", sec / 60, sec % 60));
                 String mode = p.getString("mode", "Pronto");
-                mood.setText(mode.equals("Pausa") ? "☁" : mode.equals("Foco") || mode.equals("Em andamento") ? "✦" : "♥");
+                if (mode.equalsIgnoreCase("Pausa")) {
+                    fox.setEmotion("pausa");
+                    mood.setText("☁");
+                } else if (mode.equalsIgnoreCase("Foco") || mode.equalsIgnoreCase("Em andamento")) {
+                    fox.setEmotion("foco");
+                    mood.setText("✦");
+                } else if (mode.equalsIgnoreCase("Concluído") || mode.equalsIgnoreCase("Concluido")) {
+                    fox.setEmotion("animado");
+                    mood.setText("★");
+                } else {
+                    fox.setEmotion("feliz");
+                    mood.setText("♥");
+                }
             }
             handler.postDelayed(this, 1000);
         }
@@ -54,7 +67,7 @@ public class FloatingPetService extends Service {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         FrameLayout box = new FrameLayout(this);
         box.setBackgroundColor(Color.TRANSPARENT);
-        PixelFoxView fox = new PixelFoxView(this);
+        fox = new PixelFoxView(this);
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(142, 142, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         box.addView(fox, fp);
         countdown = new TextView(this); countdown.setTextColor(Color.WHITE); countdown.setTextSize(12);
