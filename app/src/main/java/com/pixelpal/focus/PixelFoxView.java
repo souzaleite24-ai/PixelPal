@@ -99,22 +99,41 @@ public class PixelFoxView extends View {
         super.onDraw(canvas);
         float scale = Math.min(getWidth() / 128f, getHeight() / 128f);
         long now = SystemClock.uptimeMillis();
-        float bob = (float)Math.sin(now / 420.0) * 2.0f;
         boolean blink = (now % 4300) > 4050;
         boolean sleepy = emotion.equals("sono") || emotion.equals("pausa");
         boolean focused = emotion.equals("foco");
         boolean excited = emotion.equals("animado");
         boolean surprised = emotion.equals("surpreso");
 
+        // Saltinhos automáticos, mais frequentes no humor animado.
+        float cycle = excited ? 1150f : (sleepy || focused ? 3200f : 2200f);
+        float phase = (now % cycle) / cycle;
+        float jump = 0f;
+        if (!sleepy && phase < .38f) {
+            jump = (float)Math.sin(Math.PI * phase / .38f) * (excited ? 25f : 17f);
+        }
+        float squash = 1f;
+        if (!sleepy && phase > .34f && phase < .48f) {
+            float land = (phase - .34f) / .14f;
+            squash = 1f - (float)Math.sin(Math.PI * land) * .12f;
+        }
+        float stretch = 1f + (1f - squash) * .75f;
+        float idleBob = sleepy ? (float)Math.sin(now / 650.0) * 1.2f
+                : (float)Math.sin(now / 260.0) * 1.3f;
+
         canvas.save();
         canvas.translate((getWidth() - 128 * scale) / 2f, (getHeight() - 128 * scale) / 2f);
         canvas.scale(scale, scale);
-        canvas.translate(0, bob);
+        canvas.translate(0, idleBob - jump);
+        canvas.translate(64, 64);
+        canvas.scale(squash, stretch);
+        canvas.translate(-64, -64);
 
-        // Sombra suave no chão
-        paint.setShader(new RadialGradient(64, 115, 34,
+        // Sombra acompanha o salto e diminui quando ela sobe.
+        paint.setShader(new RadialGradient(64, 115 + jump * .35f, 34,
                 new int[]{0x55351B24, 0x00351B24}, null, Shader.TileMode.CLAMP));
-        canvas.drawOval(28, 103, 100, 121, paint);
+        canvas.drawOval(28 + jump * .35f, 103 + jump * .35f,
+                100 - jump * .35f, 121 + jump * .35f, paint);
         paint.setShader(null);
 
         // Orelhas 3D, com pontas escuras e interior rosado
@@ -191,6 +210,18 @@ public class PixelFoxView extends View {
 
         // Pequena língua quando está animada
         if (excited) oval(canvas, 60, 83, 69, 92, 0xFFFF7185);
+
+        // Estrelinhas e pequenos rastros durante o pulo.
+        if (jump > 3f) {
+            float sparkle = (float)Math.sin(now / 75.0) * 3f;
+            paint.setShader(null);
+            paint.setColor(0xFFFFD76A);
+            paint.setTextSize(13);
+            canvas.drawText("✦", 13, 79 + sparkle, paint);
+            canvas.drawText("✧", 101, 91 - sparkle, paint);
+            canvas.drawText("•", 23, 99, paint);
+            canvas.drawText("•", 98, 102, paint);
+        }
 
         // Brilhinhos flutuantes
         if (excited || emotion.equals("feliz")) {
