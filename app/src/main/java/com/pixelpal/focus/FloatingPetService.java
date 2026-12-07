@@ -118,6 +118,23 @@ public class FloatingPetService extends Service {
         speakAndSound(phrase);
     }
 
+    private void showExternalReaction(String phrase) {
+        if (speech == null) return;
+        speech.setText(phrase);
+        speech.setVisibility(View.VISIBLE);
+        lastPhraseAt = System.currentTimeMillis();
+        angryUntil = 0L;
+        if (fox != null) {
+            fox.setEmotion("feliz");
+            fox.animate().cancel();
+            fox.setScaleX(1f);
+            fox.setScaleY(1f);
+            fox.animate().scaleX(1.08f).scaleY(1.08f).setDuration(180L)
+                    .withEndAction(() -> fox.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()).start();
+        }
+        speakAndSound(phrase);
+    }
+
     private String ignoredPhrase() {
         String animal = getSharedPreferences(PREFS, MODE_PRIVATE).getString("pet_type", "raposa");
         if ("gato".equals(animal)) return "MIAU! Você me esqueceu?! Quero atenção e carinho! 🐾";
@@ -238,12 +255,12 @@ public class FloatingPetService extends Service {
             if (externalAt > lastExternalEventAt) {
                 lastExternalEventAt = externalAt;
                 String reaction = p.getString("external_event_message", "Você abriu outro aplicativo. Vamos nessa!");
-                showDislikeReaction("Ei! Você saiu do PixelPal e me deixou aqui! Volta pra me dar atenção! 🥺");
+                showExternalReaction(reaction);
             }
             long request = p.getLong("phrase_request", 0L);
             long now = System.currentTimeMillis();
-            if (now - lastPetInteractionAt >= 60000L
-                    && now - lastIdleReactionAt >= 120000L) {
+            if (now - lastPetInteractionAt >= 480000L
+                    && now - lastIdleReactionAt >= 1200000L) {
                 lastIdleReactionAt = now;
                 showDislikeReaction(ignoredPhrase());
             }
@@ -251,7 +268,7 @@ public class FloatingPetService extends Service {
             if (request != lastPhraseRequest) {
                 lastPhraseRequest = request;
                 showPhrase();
-            } else if (now - lastPhraseAt > 22000L) {
+            } else if (now - lastPhraseAt > 150000L) {
                 showPhrase();
             } else if (speech != null && now - lastPhraseAt > 6000L) {
                 speech.setVisibility(View.GONE);
