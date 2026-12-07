@@ -16,6 +16,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.util.Locale;
@@ -28,7 +29,7 @@ public class MainActivity extends Activity {
 
     private final Handler handler = new Handler();
     private SharedPreferences prefs;
-    private TextView timer, status, modeLabel, pauseAction;
+    private TextView timer, status, modeLabel, pauseAction, sizeLabel;
     private ProgressBar progress;
 
     private final Runnable ticker = new Runnable() {
@@ -189,6 +190,26 @@ public class MainActivity extends Activity {
         petText.setGravity(Gravity.CENTER_VERTICAL);
         petCard.addView(petText, lp(-1, -2));
 
+        sizeLabel = text("Tamanho da raposa · " + prefs.getInt("fox_size", 120) + "%", 13, 0xFFFFC36D, true);
+        LinearLayout.LayoutParams sizeLabelLp = lp(-1, 28);
+        sizeLabelLp.topMargin = dp(12);
+        petCard.addView(sizeLabel, sizeLabelLp);
+        SeekBar sizeSeek = new SeekBar(this);
+        sizeSeek.setMax(110);
+        sizeSeek.setProgress(Math.max(0, Math.min(110, prefs.getInt("fox_size", 120) - 80)));
+        sizeSeek.setProgressTintList(ColorStateList.valueOf(0xFFFFAD55));
+        sizeSeek.setThumbTintList(ColorStateList.valueOf(0xFFFFC36D));
+        petCard.addView(sizeSeek, lp(-1, 38));
+        sizeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int value, boolean fromUser) {
+                int size = value + 80;
+                sizeLabel.setText("Tamanho da raposa · " + size + "%");
+                if (fromUser) prefs.edit().putInt("fox_size", size).apply();
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+        });
+
         LinearLayout petRow = new LinearLayout(this);
         petRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams petRowLp = lp(-1, 52);
@@ -197,7 +218,14 @@ public class MainActivity extends Activity {
         addAction(petRow, "Ativar mascote", true, this::activateOverlay, 1);
         addAction(petRow, "Ocultar", false, this::stopOverlayService, 1);
 
-        TextView tip = text("DICA  ·  Toque na raposa para voltar aos controles. Segure e arraste para mudar sua posição.", 11, 0xFF928BAE, false);
+        LinearLayout phraseRow = new LinearLayout(this);
+        phraseRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams phraseLp = lp(-1, 48);
+        phraseLp.topMargin = dp(8);
+        petCard.addView(phraseRow, phraseLp);
+        addAction(phraseRow, "💬  Fazer a raposa falar", false, this::triggerPhrase, 1);
+
+        TextView tip = text("DICA  ·  A raposa fala frases motivacionais automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para ouvir uma nova frase na tela.", 11, 0xFF928BAE, false);
         tip.setGravity(Gravity.CENTER);
         tip.setPadding(dp(8), dp(17), dp(8), 0);
         root.addView(tip, lp(-1, -2));
@@ -274,6 +302,17 @@ public class MainActivity extends Activity {
         if (Settings.canDrawOverlays(this)) {
             Intent service = new Intent(this, FloatingPetService.class);
             if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+        }
+    }
+
+    private void triggerPhrase() {
+        prefs.edit().putLong("phrase_request", System.currentTimeMillis()).apply();
+        if (Settings.canDrawOverlays(this)) {
+            ensureOverlayIfAllowed();
+            status.setText("A raposinha tem uma mensagem para você! 💬");
+        } else {
+            status.setText("Ative a mascote para mostrar as frases na tela.");
+            activateOverlay();
         }
     }
 
