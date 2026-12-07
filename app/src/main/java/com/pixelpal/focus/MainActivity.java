@@ -275,7 +275,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams interactionLp = lp(-1, -2);
         interactionLp.topMargin = dp(2);
         root.addView(interactionCard, interactionLp);
-        TextView interactionInfo = text("Com Acessibilidade ativada, os bichinhos percebem aberturas de apps e ações gerais. A Leitura de Tela é opcional: analisa textos visíveis em memória para gerar reações, mas ignora campos editáveis e senhas. O conteúdo não é salvo nem enviado.", 13, 0xFFC4BED6, false);
+        TextView interactionInfo = text("A Leitura de Tela pode guardar pequenos trechos visíveis apenas dos aplicativos que você selecionar. Campos editáveis, senhas e teclados são ignorados; e-mails, números longos e termos de autenticação são ocultados. Confira a prévia antes de enviar qualquer relatório.", 13, 0xFFC4BED6, false);
         interactionInfo.setGravity(Gravity.CENTER_VERTICAL);
         interactionCard.addView(interactionInfo, lp(-1, -2));
         LinearLayout interactionRow = new LinearLayout(this);
@@ -286,7 +286,7 @@ public class MainActivity extends Activity {
         addAction(interactionRow, prefs.getBoolean("screen_reading_enabled", false)
                 ? "📖  Leitura de Tela: ligada" : "📖  Leitura de Tela: desligada",
                 false, this::toggleScreenReading, 1);
-        LinearLayout accessibilityRow = new LinearLayout(this);
+        LinearLayout selectAppsRow = new LinearLayout(this);\n        selectAppsRow.setOrientation(LinearLayout.HORIZONTAL);\n        LinearLayout.LayoutParams selectAppsLp = lp(-1, 50);\n        selectAppsLp.topMargin = dp(7);\n        interactionCard.addView(selectAppsRow, selectAppsLp);\n        addAction(selectAppsRow, "Escolher aplicativos", false, this::chooseTextCaptureApps, 1);\n\n        LinearLayout accessibilityRow = new LinearLayout(this);
         accessibilityRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams accessibilityRowLp = lp(-1, 50);
         accessibilityRowLp.topMargin = dp(7);
@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
         reportCard.setPadding(dp(16), dp(15), dp(16), dp(15));
         reportCard.setBackground(shape(0xFF211D38, 20, 0xFF393252));
         root.addView(reportCard, lp(-1, -2));
-        TextView reportInfo = text("O PixelPal registra apps e ações gerais. Se a Leitura de Tela estiver ligada, textos visíveis podem ser analisados temporariamente para gerar reações; campos de digitação, senhas e teclados são ignorados. Nenhum texto lido entra no relatório ou é enviado por e-mail.", 13, 0xFFC4BED6, false);
+        TextView reportInfo = text("O relatório pode incluir trechos de texto dos aplicativos escolhidos por você. Revise a prévia antes de compartilhar. O envio abre seu aplicativo de e-mail e exige confirmação manual.", 13, 0xFFC4BED6, false);
         reportCard.addView(reportInfo, lp(-1, -2));
         LinearLayout reportRow = new LinearLayout(this);
         reportRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -466,8 +466,26 @@ public class MainActivity extends Activity {
                         .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos\n");
             }
         }
+        String textHistory = prefs.getString("screen_text_log", "");
+        if (!textHistory.isEmpty()) {
+            out.append("\n\nTRECHOS DE TEXTO DOS APLICATIVOS SELECIONADOS (revise antes de compartilhar):\n");
+            for (String line : textHistory.split("\n")) {
+                String[] parts = line.split("\\|", 3);
+                if (parts.length != 3) continue;
+                try {
+                    long at = Long.parseLong(parts[0]);
+                    if (at < dayStart || at > now) continue;
+                    String appName = parts[1];
+                    try {
+                        appName = getPackageManager().getApplicationLabel(
+                                getPackageManager().getApplicationInfo(parts[1], 0)).toString();
+                    } catch (Exception ignored) { }
+                    out.append("• ").append(appName).append(": ").append(parts[2]).append("\n");
+                } catch (NumberFormatException ignored) { }
+            }
+        }
         out.append("\nObservação: tempos aproximados, calculados entre mudanças de aplicativo. ");
-        out.append("A Leitura de Tela, se ativada, analisa texto visível temporariamente para gerar reações. Campos editáveis e senhas são ignorados; o conteúdo não é salvo nem enviado.");
+        out.append("A captura só ocorre nos aplicativos escolhidos e com a opção ativada. Trechos são mantidos localmente; revise a prévia antes do compartilhamento.");
         return out.toString();
     }
 
@@ -499,6 +517,46 @@ public class MainActivity extends Activity {
                 ? "Leitura de Tela ativada. O texto visível é analisado apenas em memória."
                 : "Leitura de Tela desativada.");
         buildScreen();
+    }
+
+    private void chooseTextCaptureApps() {
+        java.util.ArrayList<android.content.pm.ApplicationInfo> apps =
+                new java.util.ArrayList<>(getPackageManager().getInstalledApplications(0));
+        java.util.Collections.sort(apps, (a, b) -> getPackageManager()
+                .getApplicationLabel(a).toString().compareToIgnoreCase(
+                        getPackageManager().getApplicationLabel(b).toString()));
+        java.util.ArrayList<android.content.pm.ApplicationInfo> safeApps = new java.util.ArrayList<>();
+        java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        String saved = prefs.getString("screen_text_apps", "");
+        java.util.HashSet<String> selected = new java.util.HashSet<>(java.util.Arrays.asList(saved.split(",")));
+        for (android.content.pm.ApplicationInfo app : apps) {
+            String pkg = app.packageName == null ? "" : app.packageName.toLowerCase(Locale.ROOT);
+            if (pkg.equals(getPackageName()) || pkg.contains("bank") || pkg.contains("banco")
+                    || pkg.contains("wallet") || pkg.contains("mail") || pkg.contains("email")
+                    || pkg.contains("gmail") || pkg.contains("whatsapp") || pkg.contains("telegram")
+                    || pkg.contains("messenger") || pkg.contains("sms") || pkg.contains("message")
+                    || pkg.contains("password") || pkg.contains("authenticator")
+                    || pkg.contains("keyboard") || pkg.contains("inputmethod")) continue;
+            safeApps.add(app);
+            labels.add(getPackageManager().getApplicationLabel(app).toString());
+        }
+        String[] names = labels.toArray(new String[0]);
+        boolean[] selections = new boolean[safeApps.size()];
+        for (int i = 0; i < selections.length; i++) selections[i] = selected.contains(safeApps.get(i).packageName);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Aplicativos autorizados")
+                .setMultiChoiceItems(names, selections, (dialog, which, isChecked) -> selections[which] = isChecked)
+                .setPositiveButton("Salvar seleção", (dialog, which) -> {
+                    StringBuilder allowed = new StringBuilder();
+                    for (int i = 0; i < selections.length; i++) if (selections[i]) {
+                        if (allowed.length() > 0) allowed.append(",");
+                        allowed.append(safeApps.get(i).packageName);
+                    }
+                    prefs.edit().putString("screen_text_apps", allowed.toString()).apply();
+                    status.setText("Aplicativos autorizados atualizados.");
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
     }
 
     private void openAccessibilitySettings() {
