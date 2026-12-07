@@ -146,6 +146,20 @@ public class FloatingPetService extends Service {
         playAnimalSound(animal);
         if (voiceReady && voice != null && System.currentTimeMillis() - lastSpokenAt > 3500L) {
             lastSpokenAt = System.currentTimeMillis();
+            // Cada espécie ganha um timbre e ritmo próprios dentro do motor TTS do Android.
+            if ("gato".equals(animal)) {
+                voice.setPitch(1.58f);
+                voice.setSpeechRate(0.84f);
+            } else if ("coelho".equals(animal)) {
+                voice.setPitch(1.72f);
+                voice.setSpeechRate(0.92f);
+            } else if ("ursinho".equals(animal)) {
+                voice.setPitch(1.18f);
+                voice.setSpeechRate(0.82f);
+            } else {
+                voice.setPitch(1.42f);
+                voice.setSpeechRate(0.90f);
+            }
             voice.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "pixelpal_phrase");
         }
     }
