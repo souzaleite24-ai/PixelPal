@@ -219,7 +219,9 @@ public class FloatingPetService extends Service {
         voice = new TextToSpeech(getApplicationContext(), result -> {
             if (result == TextToSpeech.SUCCESS && voice != null) {
                 int languageResult = voice.setLanguage(new Locale("pt", "BR"));
-                voice.setSpeechRate(1.02f);
+                // Timbre mais agudo e ritmo macio para uma voz de mascote/cartoon.
+                voice.setPitch(1.38f);
+                voice.setSpeechRate(0.88f);
                 voiceReady = languageResult != TextToSpeech.LANG_MISSING_DATA
                         && languageResult != TextToSpeech.LANG_NOT_SUPPORTED;
             }
