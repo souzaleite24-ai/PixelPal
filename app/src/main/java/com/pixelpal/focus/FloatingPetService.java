@@ -50,6 +50,8 @@ public class FloatingPetService extends Service {
     private long lastPhraseAt;
     private long lastPhraseRequest = -1;
     private int phraseIndex;
+    private int tapCount;
+    private long lastTapAt;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -180,11 +182,29 @@ public class FloatingPetService extends Service {
                         return true;
                     case MotionEvent.ACTION_UP:
                         if (!dragged) {
+                            long now = System.currentTimeMillis();
+                            // Os cinco toques precisam acontecer em sequência, sem pausas longas.
+                            if (now - lastTapAt > 1800L) tapCount = 0;
+                            lastTapAt = now;
+                            tapCount++;
                             fox.setEmotion("animado");
-                            Intent open = new Intent(FloatingPetService.this, MainActivity.class);
-                            open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                            startActivity(open);
+                            if (tapCount >= 5) {
+                                tapCount = 0;
+                                speech.setText("Oba! Abrindo meus controles. 🦊");
+                                speech.setVisibility(View.VISIBLE);
+                                lastPhraseAt = now;
+                                Intent open = new Intent(FloatingPetService.this, MainActivity.class);
+                                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                                startActivity(open);
+                            } else {
+                                speech.setText("Toque mais " + (5 - tapCount)
+                                        + " vez(es) para abrir os controles. 💕");
+                                speech.setVisibility(View.VISIBLE);
+                                lastPhraseAt = now;
+                            }
+                        } else {
+                            tapCount = 0;
                         }
                         return true;
                 }
