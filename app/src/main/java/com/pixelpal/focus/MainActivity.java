@@ -246,6 +246,23 @@ public class MainActivity extends Activity {
         petCard.addView(phraseRow, phraseLp);
         addAction(phraseRow, "💬  Fazer a raposa falar", false, this::triggerPhrase, 1);
 
+        sectionTitle(root, "INTERAÇÃO COM OUTROS APLICATIVOS");
+        LinearLayout interactionCard = column();
+        interactionCard.setPadding(dp(16), dp(15), dp(16), dp(15));
+        interactionCard.setBackground(shape(0xFF211D38, 20, 0xFF393252));
+        LinearLayout.LayoutParams interactionLp = lp(-1, -2);
+        interactionLp.topMargin = dp(2);
+        root.addView(interactionCard, interactionLp);
+        TextView interactionInfo = text("Com a permissão de Acessibilidade, os bichinhos percebem quando você troca de aplicativo e dão reações. Eles não leem mensagens, textos, senhas ou o conteúdo das telas.", 13, 0xFFC4BED6, false);
+        interactionInfo.setGravity(Gravity.CENTER_VERTICAL);
+        interactionCard.addView(interactionInfo, lp(-1, -2));
+        LinearLayout interactionRow = new LinearLayout(this);
+        interactionRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams interactionRowLp = lp(-1, 50);
+        interactionRowLp.topMargin = dp(12);
+        interactionCard.addView(interactionRow, interactionRowLp);
+        addAction(interactionRow, "Configurar Acessibilidade", true, this::openAccessibilitySettings, 1);
+
         TextView tip = text("DICA  ·  Seu bichinho fala frases motivacionais e brincalhonas automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para mostrar uma nova frase.", 11, 0xFF928BAE, false);
         tip.setGravity(Gravity.CENTER);
         tip.setPadding(dp(8), dp(17), dp(8), 0);
@@ -308,7 +325,7 @@ public class MainActivity extends Activity {
         updateModeLabel();
     }
 
-    private void activateOverlay() {
+    private void openAccessibilitySettings() {\n        status.setText("Nas configurações, abra PixelPal em Serviços instalados e ative a permissão. Você pode desligá-la quando quiser.");\n        try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }\n        catch (Exception e) { status.setText("Não foi possível abrir as configurações de Acessibilidade."); }\n    }\n\n    private void activateOverlay() {
         if (!Settings.canDrawOverlays(this)) {
             Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
             startActivity(i);
