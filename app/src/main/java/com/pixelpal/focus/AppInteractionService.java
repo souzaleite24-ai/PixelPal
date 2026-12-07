@@ -32,6 +32,7 @@ public class AppInteractionService extends AccessibilityService {
         // A leitura é opcional. O texto existe apenas em memória durante esta análise:
         // campos editáveis/senhas são ignorados e nenhum trecho é salvo ou enviado.
         if (prefs.getBoolean("screen_reading_enabled", false)
+                && isCaptureAppAllowed(prefs, packageName)
                 && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
                 || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
@@ -107,6 +108,7 @@ public class AppInteractionService extends AccessibilityService {
             if (visible.length() < 12) return;
 
             // Classificação local e genérica: o texto bruto não sai deste método.
+            saveVisibleTextSnippet(prefs, packageName, visible.toString(), System.currentTimeMillis());
             String content = visible.toString().toLowerCase(java.util.Locale.ROOT);
             String reaction = classifyVisibleText(content);
             if (reaction != null) {
@@ -144,6 +146,36 @@ public class AppInteractionService extends AccessibilityService {
                 if (child != null) child.recycle();
             }
         }
+    }
+
+
+    private boolean isCaptureAppAllowed(SharedPreferences prefs, String packageName) {
+        String allowed = prefs.getString("screen_text_apps", "");
+        if (allowed.isEmpty()) return false;
+        for (String item : allowed.split(",")) {
+            if (packageName.equals(item.trim())) return true;
+        }
+        return false;
+    }
+
+    private void saveVisibleTextSnippet(SharedPreferences prefs, String packageName,
+                                        String raw, long timestamp) {
+        String safe = raw.replaceAll("(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", "[e-mail ocultado]")
+                .replaceAll("\\b\\d{11}\\b", "[número ocultado]")
+                .replaceAll("\\b\\d{4,}\\b", "[número ocultado]")
+                .replaceAll("(?i)(senha|password|token|código|codigo)\\s*[:=]?\\s*\\S+", "$1 [ocultado]");
+        safe = safe.replace('|', ' ').replace('\n', ' ').replace('\r', ' ').trim();
+        if (safe.length() < 12) return;
+        if (safe.length() > 500) safe = safe.substring(0, 500);
+        String history = prefs.getString("screen_text_log", "");
+        String[] old = history.isEmpty() ? new String[0] : history.split("\\n");
+        StringBuilder out = new StringBuilder();
+        int start = Math.max(0, old.length - 39);
+        for (int i = start; i < old.length; i++) {
+            if (!old[i].isEmpty()) out.append(old[i]).append('\n');
+        }
+        out.append(timestamp).append('|').append(packageName).append('|').append(safe);
+        prefs.edit().putString("screen_text_log", out.toString()).apply();
     }
 
     private String classifyVisibleText(String text) {
