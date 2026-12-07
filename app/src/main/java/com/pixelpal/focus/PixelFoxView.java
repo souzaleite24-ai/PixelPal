@@ -2,24 +2,211 @@ package com.pixelpal.focus;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.os.SystemClock;
 import android.view.View;
 
 public class PixelFoxView extends View {
-    private final Paint p = new Paint();
-    public PixelFoxView(Context c) { super(c); p.setAntiAlias(false); }
-    private void block(Canvas c, int color, int x, int y, int w, int h, float s) { p.setColor(color); c.drawRect(x*s,y*s,(x+w)*s,(y+h)*s,p); }
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private String emotion = "feliz";
+
+    public PixelFoxView(Context context) {
+        super(context);
+        setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+    }
+
+    public void setEmotion(String value) {
+        if (value == null) return;
+        String next = value.toLowerCase();
+        if (!next.equals(emotion)) {
+            emotion = next;
+            invalidate();
+        }
+    }
+
+    private void fill(Canvas c, int color, float shadow) {
+        paint.setShader(null);
+        paint.setColor(color);
+        paint.setStyle(Paint.Style.FILL);
+        paint.clearShadowLayer();
+        if (shadow > 0) paint.setShadowLayer(shadow, 0, shadow * .55f, 0x55351B24);
+    }
+
+    private void gradient(Canvas c, RectF r, int top, int bottom, float radius) {
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, top, bottom, Shader.TileMode.CLAMP));
+        paint.clearShadowLayer();
+        c.drawRoundRect(r, radius, radius, paint);
+        paint.setShader(null);
+    }
+
+    private void oval(Canvas c, float l, float t, float r, float b, int color) {
+        fill(c, color, 0);
+        c.drawOval(l, t, r, b, paint);
+    }
+
+    private void path(Canvas c, Path path, int color) {
+        fill(c, color, 0);
+        c.drawPath(path, paint);
+    }
+
+    private void eye(Canvas c, float x, float y, boolean closed, boolean sleepy) {
+        if (closed) {
+            paint.setShader(null);
+            paint.setColor(0xFF4B2630);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(3.2f);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            Path lid = new Path();
+            lid.moveTo(x - 7, y);
+            lid.quadTo(x, y + (sleepy ? 5 : 2), x + 7, y);
+            c.drawPath(lid, paint);
+            paint.setStyle(Paint.Style.FILL);
+            return;
+        }
+        fill(c, 0xFF39232C, 1.5f);
+        c.drawOval(x - 5.5f, y - 8, x + 5.5f, y + 8, paint);
+        oval(c, x - 2.8f, y - 5.8f, x + .5f, y - 1.8f, Color.WHITE);
+    }
+
+    private void mouth(Canvas c, boolean smile, boolean surprised) {
+        paint.setShader(null);
+        paint.setColor(0xFF71313A);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(2.5f);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        Path m = new Path();
+        if (surprised) {
+            paint.setStyle(Paint.Style.FILL);
+            c.drawOval(60, 81, 68, 91, paint);
+        } else {
+            m.moveTo(64, 79);
+            m.quadTo(64, smile ? 89 : 82, 57, smile ? 82 : 79);
+            m.moveTo(64, 79);
+            m.quadTo(64, smile ? 89 : 82, 71, smile ? 82 : 79);
+            c.drawPath(m, paint);
+        }
+        paint.setStyle(Paint.Style.FILL);
+    }
+
     @Override protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas); float s = Math.min(getWidth()/32f,getHeight()/32f); canvas.save(); canvas.translate((getWidth()-32*s)/2,(getHeight()-32*s)/2);
-        int orange=0xFFFF9F43, dark=0xFF713B35, cream=0xFFFFE5B8, black=0xFF292333, pink=0xFFFF8F9C, green=0xFF75C58A;
-        block(canvas,dark,22,19,7,7,s); block(canvas,orange,23,17,6,6,s); block(canvas,cream,26,20,4,4,s);
-        block(canvas,dark,7,4,6,7,s); block(canvas,orange,8,3,4,8,s); block(canvas,cream,9,5,2,4,s);
-        block(canvas,dark,19,4,6,7,s); block(canvas,orange,20,3,4,8,s); block(canvas,cream,21,5,2,4,s);
-        block(canvas,orange,6,8,20,14,s); block(canvas,orange,8,6,16,16,s);
-        block(canvas,cream,8,15,7,6,s); block(canvas,cream,17,15,7,6,s); block(canvas,cream,12,17,8,5,s);
-        block(canvas,black,11,12,2,2,s); block(canvas,black,20,12,2,2,s); block(canvas,pink,7,16,2,2,s); block(canvas,pink,23,16,2,2,s); block(canvas,black,15,17,2,2,s);
-        block(canvas,orange,10,22,13,6,s); block(canvas,cream,12,25,8,3,s); block(canvas,green,10,22,13,3,s); block(canvas,green,20,23,4,5,s);
-        block(canvas,dark,11,28,4,2,s); block(canvas,dark,19,28,4,2,s);
+        super.onDraw(canvas);
+        float scale = Math.min(getWidth() / 128f, getHeight() / 128f);
+        long now = SystemClock.uptimeMillis();
+        float bob = (float)Math.sin(now / 420.0) * 2.0f;
+        boolean blink = (now % 4300) > 4050;
+        boolean sleepy = emotion.equals("sono") || emotion.equals("pausa");
+        boolean focused = emotion.equals("foco");
+        boolean excited = emotion.equals("animado");
+        boolean surprised = emotion.equals("surpreso");
+
+        canvas.save();
+        canvas.translate((getWidth() - 128 * scale) / 2f, (getHeight() - 128 * scale) / 2f);
+        canvas.scale(scale, scale);
+        canvas.translate(0, bob);
+
+        // Sombra suave no chão
+        paint.setShader(new RadialGradient(64, 115, 34,
+                new int[]{0x55351B24, 0x00351B24}, null, Shader.TileMode.CLAMP));
+        canvas.drawOval(28, 103, 100, 121, paint);
+        paint.setShader(null);
+
+        // Orelhas 3D, com pontas escuras e interior rosado
+        Path leftEar = new Path();
+        leftEar.moveTo(22, 48); leftEar.lineTo(27, 5); leftEar.quadTo(29, 0, 34, 8); leftEar.lineTo(53, 39); leftEar.close();
+        path(canvas, leftEar, 0xFFB94F2D);
+        Path rightEar = new Path();
+        rightEar.moveTo(75, 39); rightEar.lineTo(96, 7); rightEar.quadTo(102, 0, 103, 9); rightEar.lineTo(107, 51); rightEar.close();
+        path(canvas, rightEar, 0xFFB94F2D);
+        Path innerL = new Path();
+        innerL.moveTo(29, 36); innerL.lineTo(31, 13); innerL.lineTo(44, 38); innerL.close();
+        path(canvas, innerL, 0xFFFFB0A0);
+        Path innerR = new Path();
+        innerR.moveTo(84, 37); innerR.lineTo(98, 14); innerR.lineTo(99, 39); innerR.close();
+        path(canvas, innerR, 0xFFFFB0A0);
+
+        // Cabeça com luz e volume
+        RectF head = new RectF(13, 27, 115, 111);
+        fill(canvas, 0xFFFF9A43, 5);
+        paint.setShader(new LinearGradient(18, 28, 108, 108,
+                new int[]{0xFFFFC477, 0xFFFF963F, 0xFFD85D2D},
+                new float[]{0f, .58f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawOval(head, paint);
+        paint.setShader(null);
+        paint.clearShadowLayer();
+
+        // Bochechas e focinho creme
+        oval(canvas, 20, 65, 59, 98, 0xFFFFE4C0);
+        oval(canvas, 69, 65, 108, 98, 0xFFFFE4C0);
+        oval(canvas, 43, 68, 85, 101, 0xFFFFF0D9);
+        oval(canvas, 54, 70, 74, 85, 0xFFFFD9B0);
+
+        // Brilho lateral para dar aparência de pelúcia 3D
+        paint.setShader(new RadialGradient(38, 43, 42,
+                new int[]{0x66FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+        canvas.drawOval(16, 29, 112, 108, paint);
+        paint.setShader(null);
+
+        // Sobrancelhas expressivas
+        paint.setColor(0xFF8A432C);
+        paint.setStrokeWidth(3);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStyle(Paint.Style.STROKE);
+        if (focused) {
+            canvas.drawLine(34, 47, 51, 51, paint);
+            canvas.drawLine(77, 51, 94, 47, paint);
+        } else if (surprised) {
+            canvas.drawArc(34, 38, 53, 50, 180, 180, false, paint);
+            canvas.drawArc(75, 38, 94, 50, 180, 180, false, paint);
+        } else {
+            canvas.drawArc(34, 43, 52, 52, 190, 150, false, paint);
+            canvas.drawArc(76, 43, 94, 52, 200, 150, false, paint);
+        }
+        paint.setStyle(Paint.Style.FILL);
+
+        // Olhos mudam conforme o humor
+        eye(canvas, 43, 59, blink || sleepy, sleepy);
+        eye(canvas, 85, 59, blink || sleepy, sleepy);
+        if (focused) {
+            oval(canvas, 39, 55, 47, 64, 0xFF39232C);
+            oval(canvas, 81, 55, 89, 64, 0xFF39232C);
+        }
+
+        // Bochechas rosadas
+        oval(canvas, 23, 75, 39, 83, 0x66F07883);
+        oval(canvas, 89, 75, 105, 83, 0x66F07883);
+
+        // Nariz e sorriso
+        Path nose = new Path();
+        nose.moveTo(58, 75); nose.quadTo(64, 70, 70, 75);
+        nose.quadTo(69, 82, 64, 82); nose.quadTo(59, 82, 58, 75);
+        path(canvas, nose, 0xFF59313A);
+        mouth(canvas, !focused && !sleepy, surprised);
+
+        // Pequena língua quando está animada
+        if (excited) oval(canvas, 60, 83, 69, 92, 0xFFFF7185);
+
+        // Brilhinhos flutuantes
+        if (excited || emotion.equals("feliz")) {
+            paint.setColor(0xFFFFD76A);
+            paint.setTextSize(15);
+            canvas.drawText("✦", 8, 34, paint);
+            canvas.drawText("✧", 105, 66, paint);
+        }
+        if (sleepy) {
+            paint.setColor(0xFF8C9BCB);
+            paint.setTextSize(14);
+            canvas.drawText("z", 100, 25, paint);
+            canvas.drawText("z", 109, 15, paint);
+        }
+
         canvas.restore();
+        postInvalidateDelayed(90);
     }
 }
