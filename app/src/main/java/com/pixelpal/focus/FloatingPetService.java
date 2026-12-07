@@ -78,6 +78,40 @@ public class FloatingPetService extends Service {
     private long lastPetInteractionAt;
     private long lastIdleReactionAt;
     private long angryUntil;
+    private PixelFoxView buddy;
+    private long lastBuddyAt;
+    private int petLevel = 1;
+
+    private void remember(String event) {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        String old = p.getString("pet_memory", "");
+        String line = System.currentTimeMillis() + "|" + event.replace("\\n", " ");
+        String[] entries = old.isEmpty() ? new String[0] : old.split("\\n");
+        StringBuilder next = new StringBuilder();
+        int start = Math.max(0, entries.length - 19);
+        for (int i = start; i < entries.length; i++) next.append(entries[i]).append("\\n");
+        next.append(line);
+        p.edit().putString("pet_memory", next.toString()).apply();
+    }
+
+    private void addBondPoints(int points) {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        int xp = p.getInt("pet_xp", 0) + points;
+        int level = Math.min(10, 1 + xp / 12);
+        petLevel = level;
+        p.edit().putInt("pet_xp", xp).putInt("pet_level", level).apply();
+        if (fox != null) fox.setEvolutionStage(level);
+        if (buddy != null) buddy.setEvolutionStage(level);
+    }
+
+    private String personalityPhrase(String base) {
+        String personality = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getString("pet_personality", "brincalhona");
+        if ("provocadora".equals(personality)) return base + " Duvido você conseguir me impressionar! 😼";
+        if ("dramática".equals(personality)) return "MEU DEUS! " + base + " Vou desmaiar de emoção! 🎭";
+        if ("carinhosa".equals(personality)) return base + " Estou muito orgulhoso de você. 💗";
+        return base + " Hahaha! Você não escapa da diversão! 😂";
+    }
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -148,8 +182,9 @@ public class FloatingPetService extends Service {
         SharedPreferences preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
         boolean roastMode = preferences.getBoolean("roast_mode", false);
         String[] selectedPhrases = roastMode ? ROAST_PHRASES : PHRASES;
-        String phrase = selectedPhrases[phraseIndex % selectedPhrases.length];
+        String phrase = personalityPhrase(selectedPhrases[phraseIndex % selectedPhrases.length]);
         phraseIndex++;
+        remember("Mascote falou: " + phrase);
         speech.setText(phrase);
         speech.setVisibility(View.VISIBLE);
         lastPhraseAt = System.currentTimeMillis();
@@ -163,8 +198,18 @@ public class FloatingPetService extends Service {
         playAnimalSound(animal);
         if (voiceReady && voice != null && System.currentTimeMillis() - lastSpokenAt > 3500L) {
             lastSpokenAt = System.currentTimeMillis();
-            // Cada espécie ganha um timbre e ritmo próprios dentro do motor TTS do Android.
-            if ("gato".equals(animal)) {
+            // A voz pode ser personalizada pelo usuário, mantendo um perfil natural por espécie.
+            String voiceStyle = p.getString("voice_style", "cartoon");
+            if ("grave".equals(voiceStyle)) {
+                voice.setPitch(0.82f);
+                voice.setSpeechRate(0.88f);
+            } else if ("agitada".equals(voiceStyle)) {
+                voice.setPitch(1.72f);
+                voice.setSpeechRate(1.12f);
+            } else if ("suave".equals(voiceStyle)) {
+                voice.setPitch(1.18f);
+                voice.setSpeechRate(0.78f);
+            } else if ("gato".equals(animal)) {
                 voice.setPitch(1.58f);
                 voice.setSpeechRate(0.84f);
             } else if ("coelho".equals(animal)) {
@@ -234,10 +279,41 @@ public class FloatingPetService extends Service {
         }, "PixelPalAnimalSound").start();
     }
 
+    private boolean nowBuddyDue() {
+        return System.currentTimeMillis() - lastBuddyAt > 24000L;
+    }
+
+    private void showBuddyMoment() {
+        if (speech == null || buddy == null) return;
+        String[] moments = {
+                "Ei, dupla! Quem quer brincar? 🐾",
+                "Vocês dois formam uma equipe incrível! 💕",
+                "Pssiu... seu amigo mandou um abraço! 🦊",
+                "Competição de pulinhos: 3, 2, 1! ✨"
+        };
+        int index = (int) ((System.currentTimeMillis() / 24000L) % moments.length);
+        speech.setText(moments[index]);
+        speech.setVisibility(View.VISIBLE);
+        lastPhraseAt = System.currentTimeMillis();
+        buddy.animate().cancel();
+        buddy.setAlpha(1f);
+        buddy.animate().translationX(dp(13)).translationY(dp(-9)).setDuration(420)
+                .withEndAction(() -> buddy.animate().translationX(0).translationY(0)
+                        .setDuration(420).start()).start();
+        if (fox != null) {
+            fox.setEmotion("animado");
+            fox.animate().rotationBy(9f).setDuration(180)
+                    .withEndAction(() -> fox.animate().rotationBy(-9f).setDuration(180).start()).start();
+        }
+    }
+
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
             if (fox != null) {
+                petLevel = p.getInt("pet_level", 1);
+                fox.setEvolutionStage(petLevel);
+                if (buddy != null) buddy.setEvolutionStage(petLevel);
                 String mode = p.getString("mode", "Pronto");
                 if (mode.equalsIgnoreCase("Pausa") || mode.equalsIgnoreCase("Pausado")) {
                     fox.setEmotion("pausa");
@@ -250,6 +326,17 @@ public class FloatingPetService extends Service {
                 }
                 fox.setAnimal(p.getString("pet_type", "raposa"));
                 resizePet(p.getInt("fox_size", 120));
+                if (buddy != null) {
+                    String[] friends = {"gato", "coelho", "ursinho", "raposa"};
+                    String selected = p.getString("pet_type", "raposa");
+                    String friend = "gato";
+                    for (String candidate : friends) if (!candidate.equals(selected)) { friend = candidate; break; }
+                    buddy.setAnimal(friend);
+                }
+                if (nowBuddyDue()) {
+                    lastBuddyAt = System.currentTimeMillis();
+                    showBuddyMoment();
+                }
             }
             long externalAt = p.getLong("external_event_at", 0L);
             if (externalAt > lastExternalEventAt) {
@@ -327,6 +414,16 @@ public class FloatingPetService extends Service {
         fox = new PixelFoxView(this);
         box.addView(fox, new FrameLayout.LayoutParams(dp(120), dp(120),
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        buddy = new PixelFoxView(this);
+        buddy.setAlpha(0.92f);
+        buddy.setEvolutionStage(getSharedPreferences(PREFS, MODE_PRIVATE).getInt("pet_level", 1));
+        FrameLayout.LayoutParams buddyLp = new FrameLayout.LayoutParams(dp(58), dp(58),
+                Gravity.BOTTOM | Gravity.START);
+        buddyLp.leftMargin = dp(2);
+        buddyLp.bottomMargin = dp(2);
+        box.addView(buddy, buddyLp);
+        buddy.setClickable(false);
+        buddy.setFocusable(false);
 
         int type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -368,6 +465,8 @@ public class FloatingPetService extends Service {
                     case MotionEvent.ACTION_UP:
                         if (!dragged) {
                             long now = System.currentTimeMillis();
+                            addBondPoints(1);
+                            remember("Você fez carinho no mascote");
                             // Os cinco toques precisam acontecer em sequência, sem pausas longas.
                             if (now - lastTapAt > 1800L) tapCount = 0;
                             lastTapAt = now;
@@ -409,6 +508,9 @@ public class FloatingPetService extends Service {
         lastPetInteractionAt = System.currentTimeMillis();
         lastIdleReactionAt = 0L;
         lastPhraseRequest = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("phrase_request", 0L);
+        petLevel = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("pet_level", 1);
+        fox.setEvolutionStage(petLevel);
+        remember("Mascote iniciou uma nova companhia");
         showPhrase();
         handler.post(refresh);
     }
