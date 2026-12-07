@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pixelpal_accessibility_description">Detecta somente a troca e abertura de aplicativos para exibir reações do mascote. Não lê o conteúdo das telas.</string>
+    <string name="pixelpal_accessibility_description">Detecta interações gerais. Se ativada pelo usuário, analisa temporariamente textos visíveis para gerar reações; ignora campos editáveis e senhas e não salva o conteúdo.</string>
 </resources>
