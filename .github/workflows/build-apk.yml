@@ -7,6 +7,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,11 +29,34 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Build debug APK (test only)
         run: gradle assembleDebug
 
-      - name: Upload APK
+      - name: Prepare permanent release signing key
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pixelpal-signing"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pixelpal-signing/pixelpal-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/pixelpal-signing/pixelpal-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: gradle assembleRelease
+
+      - name: Explain missing signing secrets
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' }}
+        run: echo "::warning::Configure the four ANDROID_* repository secrets to produce an install-over-existing release APK."
+
+      - name: Upload signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: PixelPal-debug-apk
+          name: PixelPal-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Upload debug APK (test only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelPal-debug-test-only
           path: app/build/outputs/apk/debug/app-debug.apk
