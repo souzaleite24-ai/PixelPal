@@ -283,6 +283,23 @@ public class MainActivity extends Activity {
         petCard.addView(memoryRow, memoryLp);
         addAction(memoryRow, "📖  Memórias e evolução", false, this::showPetMemory, 1);
 
+        LinearLayout worldRow = new LinearLayout(this);
+        worldRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams worldLp = lp(-1, 48);
+        worldLp.topMargin = dp(8);
+        petCard.addView(worldRow, worldLp);
+        addAction(worldRow, prefs.getBoolean("world_events_enabled", true)
+                ? "🌦️  Mundo vivo ligado" : "🌦️  Mundo vivo desligado",
+                false, this::toggleWorldEvents, 1);
+        addAction(worldRow, "🎀  Acessórios", false, this::chooseAccessory, 1);
+
+        LinearLayout secretRow = new LinearLayout(this);
+        secretRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams secretLp = lp(-1, 48);
+        secretLp.topMargin = dp(7);
+        petCard.addView(secretRow, secretLp);
+        addAction(secretRow, "✨  Evento surpresa", true, this::triggerSecretEvent, 1);
+
         sectionTitle(root, "INTERAÇÃO COM OUTROS APLICATIVOS");
         LinearLayout interactionCard = column();
         interactionCard.setPadding(dp(16), dp(15), dp(16), dp(15));
@@ -380,8 +397,10 @@ public class MainActivity extends Activity {
     }
 
     private void choosePersonality() {
-        String[] options = {"Brincalhona", "Carinhosa", "Provocadora", "Dramática"};
-        String[] values = {"brincalhona", "carinhosa", "provocadora", "dramática"};
+        String[] options = {"Brincalhona", "Carinhosa", "Provocadora", "Dramática",
+                "Tímida", "Competitiva", "Curiosa"};
+        String[] values = {"brincalhona", "carinhosa", "provocadora", "dramática",
+                "timida", "competitiva", "curiosa"};
         int current = java.util.Arrays.asList(values).indexOf(
                 prefs.getString("pet_personality", "brincalhona"));
         new android.app.AlertDialog.Builder(this).setTitle("Personalidade do mascote")
@@ -390,6 +409,43 @@ public class MainActivity extends Activity {
                     status.setText("Personalidade alterada para " + options[which] + "! 🎭");
                     dialog.dismiss();
                 }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void toggleWorldEvents() {
+        boolean enabled = !prefs.getBoolean("world_events_enabled", true);
+        prefs.edit().putBoolean("world_events_enabled", enabled).apply();
+        status.setText(enabled ? "O mundinho dos mascotes está vivo! 🌦️" : "Eventos aleatórios pausados.");
+        buildScreen();
+    }
+
+    private void chooseAccessory() {
+        String[] labels = {"Sem acessório", "Laço rosa 🎀", "Coroa dourada 👑",
+                "Óculos estilosos 😎", "Chapéu de festa 🎉", "Cachecol azul 🧣"};
+        String[] values = {"none", "bow", "crown", "glasses", "party", "scarf"};
+        int selected = java.util.Arrays.asList(values).indexOf(prefs.getString("pet_accessory", "none"));
+        new android.app.AlertDialog.Builder(this).setTitle("Personalizar mascote")
+                .setSingleChoiceItems(labels, Math.max(0, selected), (dialog, which) -> {
+                    prefs.edit().putString("pet_accessory", values[which]).apply();
+                    status.setText("Visual atualizado! Seu mascote está estiloso. ✨");
+                    dialog.dismiss();
+                    buildScreen();
+                }).setNegativeButton("Fechar", null).show();
+    }
+
+    private void triggerSecretEvent() {
+        String[] events = {
+                "ALERTA DE FESTA! Os mascotes desbloquearam uma dancinha secreta! 🎉",
+                "Chuva de carinho! Todo mundo merece um abraço hoje. 💗",
+                "Missão relâmpago: toque no mascote e ganhe carinho extra! ⭐",
+                "Os mascotes encontraram um tesouro imaginário! 💎",
+                "Pose lendária ativada! Sorria para a foto! 📸",
+                "Pacto de amizade: hoje ninguém fica para trás! 🐾",
+                "Modo travessura: alguém escondeu o lanche! 🍪"
+        };
+        String event = events[(int) (System.currentTimeMillis() % events.length)];
+        prefs.edit().putString("pet_special_message", event)
+                .putLong("pet_special_at", System.currentTimeMillis()).apply();
+        status.setText("Evento surpresa enviado aos mascotes! ✨");
     }
 
     private void chooseVoice() {
