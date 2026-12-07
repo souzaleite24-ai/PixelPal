@@ -277,6 +277,12 @@ public class FloatingPetService extends Service {
         }
     };
 
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        // Mantém o mascote ativo mesmo se o Android encerrar o processo por falta de memória.
+        // Ele só deve desaparecer quando o usuário escolher ocultá-lo ou desligar o serviço.
+        return START_STICKY;
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         createNotificationChannel();
