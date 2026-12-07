@@ -405,8 +405,7 @@ public class MainActivity extends Activity {
         Map<String, Long> durations = new HashMap<>();
         java.util.ArrayList<Long> times = new java.util.ArrayList<>();
         java.util.ArrayList<String> packages = new java.util.ArrayList<>();
-        for (String line : history.split("\
-")) {
+        for (String line : history.split("\\n")) {
             String[] parts = line.split("\\|", 2);
             if (parts.length != 2) continue;
             try {
@@ -426,17 +425,11 @@ public class MainActivity extends Activity {
         }
         SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
         StringBuilder out = new StringBuilder();
-        out.append("RELATÓRIO DIÁRIO PIXELPAL
-Data: ").append(dateFormat.format(new Date(now))).append("
-
-");
+        out.append("RELATÓRIO DIÁRIO PIXELPAL\nData: ").append(dateFormat.format(new Date(now))).append("\n\n");
         if (times.isEmpty()) {
-            out.append("Nenhuma troca de aplicativo foi registrada hoje.
-");
+            out.append("Nenhuma troca de aplicativo foi registrada hoje.\n");
         } else {
-            out.append("Trocas de aplicativo registradas: ").append(times.size()).append("
-
-");
+            out.append("Trocas de aplicativo registradas: ").append(times.size()).append("\n\n");
             for (String pkg : counts.keySet()) {
                 String appName = pkg;
                 try {
@@ -445,14 +438,12 @@ Data: ").append(dateFormat.format(new Date(now))).append("
                 } catch (Exception ignored) { }
                 out.append("• ").append(appName)
                         .append(" — ").append(counts.get(pkg)).append(" abertura(s), cerca de ")
-                        .append(durations.get(pkg)).append(" min
-");
+                        .append(durations.get(pkg)).append(" min\n");
             }
         }
         Map<String, Map<String, Integer>> actionsByApp = new HashMap<>();
         String interactionHistory = prefs.getString("interaction_log", "");
-        for (String line : interactionHistory.split("\
-")) {
+        for (String line : interactionHistory.split("\\n")) {
             String[] parts = line.split("\\|", 3);
             if (parts.length != 3) continue;
             try {
@@ -467,9 +458,7 @@ Data: ").append(dateFormat.format(new Date(now))).append("
             } catch (NumberFormatException ignored) { }
         }
         if (!actionsByApp.isEmpty()) {
-            out.append("
-AÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):
-");
+            out.append("\nAÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):\n");
             for (String pkg : actionsByApp.keySet()) {
                 String appName = pkg;
                 try {
@@ -481,18 +470,13 @@ AÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):
                         .append(actions.containsKey("toque") ? actions.get("toque") : 0).append(" toques, ")
                         .append(actions.containsKey("rolagem") ? actions.get("rolagem") : 0).append(" rolagens, ")
                         .append(actions.containsKey("selecao") ? actions.get("selecao") : 0).append(" seleções, ")
-                        .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos
-");
+                        .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos\n");
             }
         }
         String textHistory = prefs.getString("screen_text_log", "");
         if (!textHistory.isEmpty()) {
-            out.append("
-
-TRECHOS DE TEXTO DOS APLICATIVOS SELECIONADOS (revise antes de compartilhar):
-");
-            for (String line : textHistory.split("
-")) {
+            out.append("\n\nTRECHOS DE TEXTO DOS APLICATIVOS SELECIONADOS (revise antes de compartilhar):\n");
+            for (String line : textHistory.split("\n")) {
                 String[] parts = line.split("\\|", 3);
                 if (parts.length != 3) continue;
                 try {
@@ -503,13 +487,11 @@ TRECHOS DE TEXTO DOS APLICATIVOS SELECIONADOS (revise antes de compartilhar):
                         appName = getPackageManager().getApplicationLabel(
                                 getPackageManager().getApplicationInfo(parts[1], 0)).toString();
                     } catch (Exception ignored) { }
-                    out.append("• ").append(appName).append(": ").append(parts[2]).append("
-");
+                    out.append("• ").append(appName).append(": ").append(parts[2]).append("\n");
                 } catch (NumberFormatException ignored) { }
             }
         }
-        out.append("
-Observação: tempos aproximados, calculados entre mudanças de aplicativo. ");
+        out.append("\nObservação: tempos aproximados, calculados entre mudanças de aplicativo. ");
         out.append("A captura só ocorre nos aplicativos escolhidos e com a opção ativada. Trechos são mantidos localmente; revise a prévia antes do compartilhamento.");
         return out.toString();
     }
