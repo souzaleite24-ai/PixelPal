@@ -89,7 +89,7 @@ public class FloatingPetService extends Service {
         String[] entries = old.isEmpty() ? new String[0] : old.split("\\n");
         StringBuilder next = new StringBuilder();
         int start = Math.max(0, entries.length - 19);
-        for (int i = start; i < entries.length; i++) next.append(entries[i]).append("\\n");
+        for (int i = start; i < entries.length; i++) next.append(entries[i]).append("\n");
         next.append(line);
         p.edit().putString("pet_memory", next.toString()).apply();
     }
