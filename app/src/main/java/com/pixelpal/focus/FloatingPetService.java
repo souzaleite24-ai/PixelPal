@@ -81,6 +81,84 @@ public class FloatingPetService extends Service {
     private PixelFoxView buddy;
     private long lastBuddyAt;
     private int petLevel = 1;
+    // Física do minijogo: o mascote quica pelas quatro bordas da tela.
+    private float ballVelocityX;
+    private float ballVelocityY;
+    private boolean ballInMotion;
+    private final Runnable ballMotion = new Runnable() {
+        @Override public void run() {
+            if (!ballInMotion || bubble == null || params == null || wm == null) return;
+            android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
+            wm.getDefaultDisplay().getMetrics(metrics);
+            int maxX = Math.max(0, metrics.widthPixels - params.width);
+            int maxY = Math.max(0, metrics.heightPixels - params.height);
+            params.x += Math.round(ballVelocityX);
+            params.y += Math.round(ballVelocityY);
+            ballVelocityY += dp(0.48f); // gravidade suave
+            ballVelocityX *= 0.997f;
+            if (params.x <= 0) {
+                params.x = 0;
+                ballVelocityX = Math.abs(ballVelocityX) * 0.86f;
+                bounceReaction();
+            } else if (params.x >= maxX) {
+                params.x = maxX;
+                ballVelocityX = -Math.abs(ballVelocityX) * 0.86f;
+                bounceReaction();
+            }
+            if (params.y <= 0) {
+                params.y = 0;
+                ballVelocityY = Math.abs(ballVelocityY) * 0.84f;
+                bounceReaction();
+            } else if (params.y >= maxY) {
+                params.y = maxY;
+                ballVelocityY = -Math.max(dp(8), Math.abs(ballVelocityY) * 0.78f);
+                bounceReaction();
+            }
+            try { wm.updateViewLayout(bubble, params); }
+            catch (Exception ignored) { ballInMotion = false; return; }
+            if (Math.abs(ballVelocityX) < 0.35f && params.y >= maxY - 1) {
+                ballVelocityX = 0f;
+                ballVelocityY = -dp(7);
+            }
+            handler.postDelayed(this, 16L);
+        }
+    };
+
+    private void stopBallMotion() {
+        ballInMotion = false;
+        handler.removeCallbacks(ballMotion);
+    }
+
+    private void throwPet(float velocityX, float velocityY) {
+        stopBallMotion();
+        ballVelocityX = Math.max(-dp(28), Math.min(dp(28), velocityX));
+        ballVelocityY = Math.max(-dp(28), Math.min(dp(28), velocityY));
+        if (Math.abs(ballVelocityX) < dp(2) && Math.abs(ballVelocityY) < dp(2)) {
+            ballVelocityX = dp(5);
+            ballVelocityY = -dp(9);
+        }
+        ballInMotion = true;
+        if (fox != null) {
+            fox.setEmotion("animado");
+            fox.animate().cancel();
+            fox.animate().rotationBy(360f).setDuration(650L).start();
+        }
+        if (speech != null) {
+            speech.setText("Uhuuu! Me joga de novo! ⚽🦊");
+            speech.setVisibility(View.VISIBLE);
+            lastPhraseAt = System.currentTimeMillis();
+        }
+        handler.post(ballMotion);
+    }
+
+    private void bounceReaction() {
+        if (fox == null) return;
+        fox.setEmotion("surpreso");
+        fox.animate().cancel();
+        fox.setScaleX(1.12f);
+        fox.setScaleY(0.88f);
+        fox.animate().scaleX(1f).scaleY(1f).setDuration(150L).start();
+    }
 
     private void remember(String event) {
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -437,16 +515,20 @@ public class FloatingPetService extends Service {
         params.y = dp(180);
 
         fox.setOnTouchListener(new View.OnTouchListener() {
-            float startX, startY;
+            float startX, startY, lastX, lastY, flingX, flingY;
             int originalX, originalY;
+            long lastMoveAt;
             boolean dragged;
 
             @Override public boolean onTouch(View view, MotionEvent event) {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
+                        stopBallMotion();
                         lastPetInteractionAt = System.currentTimeMillis();
-                        startX = event.getRawX();
-                        startY = event.getRawY();
+                        startX = lastX = event.getRawX();
+                        startY = lastY = event.getRawY();
+                        lastMoveAt = event.getEventTime();
+                        flingX = flingY = 0f;
                         originalX = params.x;
                         originalY = params.y;
                         dragged = false;
@@ -454,6 +536,13 @@ public class FloatingPetService extends Service {
                     case MotionEvent.ACTION_MOVE:
                         float dx = event.getRawX() - startX;
                         float dy = event.getRawY() - startY;
+                        long moveAt = event.getEventTime();
+                        long elapsed = Math.max(1L, moveAt - lastMoveAt);
+                        flingX = (event.getRawX() - lastX) * 16.7f / elapsed;
+                        flingY = (event.getRawY() - lastY) * 16.7f / elapsed;
+                        lastX = event.getRawX();
+                        lastY = event.getRawY();
+                        lastMoveAt = moveAt;
                         if (Math.abs(dx) > 7 || Math.abs(dy) > 7) dragged = true;
                         if (dragged) {
                             params.x = Math.max(0, originalX - (int) dx);
@@ -489,6 +578,9 @@ public class FloatingPetService extends Service {
                             }
                         } else {
                             tapCount = 0;
+                            // O gesto vira um lançamento: o mascote quica nas laterais,
+                            // no topo e na base, como uma bolinha.
+                            throwPet(-flingX, flingY);
                         }
                         return true;
                 }
@@ -535,6 +627,7 @@ public class FloatingPetService extends Service {
 
     @Override public void onDestroy() {
         handler.removeCallbacks(refresh);
+        stopBallMotion();
         if (wm != null && bubble != null) {
             try { wm.removeView(bubble); } catch (Exception ignored) { }
         }
