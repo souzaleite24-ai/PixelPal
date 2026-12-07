@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.view.accessibility.AccessibilityEvent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 public class AppInteractionService extends AccessibilityService {
     private long lastReactionAt;
@@ -11,6 +12,7 @@ public class AppInteractionService extends AccessibilityService {
     private long lastActionAt;
     private long lastInteractionReactionAt;
     private String lastActionKey = "";
+    private long lastScreenAnalysisAt;
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -26,6 +28,17 @@ public class AppInteractionService extends AccessibilityService {
         long now = SystemClock.elapsedRealtime();
         long wallTime = System.currentTimeMillis();
         SharedPreferences prefs = getSharedPreferences("pixelpal_session", MODE_PRIVATE);
+
+        // A leitura é opcional. O texto existe apenas em memória durante esta análise:
+        // campos editáveis/senhas são ignorados e nenhum trecho é salvo ou enviado.
+        if (prefs.getBoolean("screen_reading_enabled", false)
+                && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                || type == AccessibilityEvent.TYPE_VIEW_SCROLLED
+                || type == AccessibilityEvent.TYPE_VIEW_CLICKED)) {
+            analyzeVisibleText(prefs, now, packageName);
+        }
 
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
@@ -73,6 +86,74 @@ public class AppInteractionService extends AccessibilityService {
                     .putLong("external_event_at", wallTime);
         }
         editor.apply();
+    }
+
+    private void analyzeVisibleText(SharedPreferences prefs, long now, String packageName) {
+        if (now - lastScreenAnalysisAt < 15000L) return;
+        String pkg = packageName.toLowerCase();
+        // Evita analisar telas de autenticação, bancos, carteiras e gerenciadores de senhas.
+        if (pkg.contains("bank") || pkg.contains("banco") || pkg.contains("wallet")
+                || pkg.contains("password") || pkg.contains("authenticator")
+                || pkg.contains("gerenciador")) return;
+
+        AccessibilityNodeInfo root = null;
+        try {
+            root = getRootInActiveWindow();
+            if (root == null) return;
+            StringBuilder visible = new StringBuilder();
+            collectVisibleText(root, visible, 0, new int[]{0});
+            if (visible.length() < 12) return;
+
+            // Classificação local e genérica: o texto bruto não sai deste método.
+            String content = visible.toString().toLowerCase(java.util.Locale.ROOT);
+            String reaction = classifyVisibleText(content);
+            if (reaction != null) {
+                lastScreenAnalysisAt = now;
+                prefs.edit().putString("external_event_message", reaction)
+                        .putLong("external_event_at", System.currentTimeMillis()).apply();
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (root != null) root.recycle();
+        }
+    }
+
+    private void collectVisibleText(AccessibilityNodeInfo node, StringBuilder out,
+                                    int depth, int[] visited) {
+        if (node == null || depth > 12 || visited[0]++ > 120 || out.length() >= 2500) return;
+        // Nunca coleta conteúdo de campos de edição, inclusive campos de senha.
+        if (node.isPassword() || node.isEditable()) return;
+        if (node.isVisibleToUser()) {
+            CharSequence value = node.getText();
+            if (value != null && value.length() > 0) {
+                if (out.length() > 0) out.append(' ');
+                int remaining = 2500 - out.length();
+                out.append(value.length() > remaining ? value.subSequence(0, remaining) : value);
+            }
+        }
+        int children = Math.min(node.getChildCount(), 40);
+        for (int i = 0; i < children && out.length() < 2500; i++) {
+            AccessibilityNodeInfo child = null;
+            try {
+                child = node.getChild(i);
+                if (child != null) collectVisibleText(child, out, depth + 1, visited);
+            } catch (Exception ignored) {
+            } finally {
+                if (child != null) child.recycle();
+            }
+        }
+    }
+
+    private String classifyVisibleText(String text) {
+        if (text.matches("(?s).*\\b(prova|atividade|lição|licao|estudo|matéria|materia|aula|exercício|exercicio|escola)\\b.*"))
+            return "Encontrei conteúdo de estudo na tela. Quer uma ajudinha para manter o foco? 📚";
+        if (text.matches("(?s).*\\b(tarefa|projeto|reunião|reuniao|prazo|documento|trabalho|planilha)\\b.*"))
+            return "Parece que você está cuidando de uma tarefa. Um passo de cada vez! ✨";
+        if (text.matches("(?s).*\\b(receita|ingredientes|cozinhar|preparo|forno)\\b.*"))
+            return "Tem algo gostoso sendo planejado por aí? 🍓";
+        if (text.matches("(?s).*\\b(notícia|noticia|artigo|reportagem|pesquisa)\\b.*"))
+            return "Hora de aprender algo novo! Continue explorando. 🔎";
+        return "Estou acompanhando sua atividade na tela. Se precisar, estou aqui! 🐾";
     }
 
     private String reactionForAction(String action) {
