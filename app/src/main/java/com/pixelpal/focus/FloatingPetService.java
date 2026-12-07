@@ -361,28 +361,73 @@ public class FloatingPetService extends Service {
         return System.currentTimeMillis() - lastBuddyAt > 24000L;
     }
 
+    // Momentos sociais espontâneos entre os dois mascotes.
     private void showBuddyMoment() {
-        if (speech == null || buddy == null) return;
+        if (speech == null || buddy == null || fox == null) return;
         String[] moments = {
-                "Ei, dupla! Quem quer brincar? 🐾",
-                "Vocês dois formam uma equipe incrível! 💕",
-                "Pssiu... seu amigo mandou um abraço! 🦊",
-                "Competição de pulinhos: 3, 2, 1! ✨"
+                "Ei! Vamos brincar juntos? 🐾",
+                "Pssiu... eu guardei um carinho pra você! 💕",
+                "Quem consegue dar o maior pulinho? 3, 2, 1! ✨",
+                "Você pegou meu lugar! ...Tá, cabe nós dois. 😂",
+                "Dupla de abraço! Um, dois... aperta! 🤗",
+                "Olha o que eu sei fazer! *dancinha* 💃",
+                "Não fica emburrado, vem brincar comigo! 🥺",
+                "Missão secreta: proteger nosso humano! 🛡️"
         };
         int index = (int) ((System.currentTimeMillis() / 24000L) % moments.length);
         speech.setText(moments[index]);
         speech.setVisibility(View.VISIBLE);
         lastPhraseAt = System.currentTimeMillis();
         buddy.animate().cancel();
+        fox.animate().cancel();
         buddy.setAlpha(1f);
-        buddy.animate().translationX(dp(13)).translationY(dp(-9)).setDuration(420)
-                .withEndAction(() -> buddy.animate().translationX(0).translationY(0)
-                        .setDuration(420).start()).start();
-        if (fox != null) {
-            fox.setEmotion("animado");
-            fox.animate().rotationBy(9f).setDuration(180)
-                    .withEndAction(() -> fox.animate().rotationBy(-9f).setDuration(180).start()).start();
+        fox.setEmotion("animado");
+        buddy.setEmotion(index == 6 ? "feliz" : "animado");
+        switch (index) {
+            case 0: // cumprimento
+                buddy.animate().translationX(dp(18)).translationY(dp(-14)).rotationBy(12)
+                        .setDuration(350).withEndAction(() -> buddy.animate()
+                        .translationX(0).translationY(0).rotationBy(-12).setDuration(350).start()).start();
+                fox.animate().rotationBy(-10).setDuration(220)
+                        .withEndAction(() -> fox.animate().rotationBy(10).setDuration(220).start()).start();
+                break;
+            case 1: // carinho e aproximação
+            case 4:
+                buddy.animate().translationX(dp(24)).scaleX(1.16f).scaleY(1.16f)
+                        .setDuration(500).withEndAction(() -> buddy.animate()
+                        .translationX(0).scaleX(1f).scaleY(1f).setDuration(420).start()).start();
+                fox.animate().scaleX(1.12f).scaleY(0.9f).setDuration(220)
+                        .withEndAction(() -> fox.animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
+                break;
+            case 2: // pulinhos sincronizados
+            case 5:
+                buddy.animate().translationY(-dp(24)).rotationBy(18).setDuration(260)
+                        .withEndAction(() -> buddy.animate().translationY(0).rotationBy(-18)
+                        .setDuration(260).start()).start();
+                fox.animate().translationY(-dp(17)).rotationBy(-12).setDuration(260)
+                        .withEndAction(() -> fox.animate().translationY(0).rotationBy(12)
+                        .setDuration(260).start()).start();
+                break;
+            case 3: // disputa divertida
+                buddy.animate().translationX(dp(-20)).setDuration(240)
+                        .withEndAction(() -> buddy.animate().translationX(dp(10))
+                        .setDuration(220).withEndAction(() -> buddy.animate()
+                        .translationX(0).setDuration(220).start()).start()).start();
+                fox.animate().translationX(dp(8)).setDuration(240)
+                        .withEndAction(() -> fox.animate().translationX(0).setDuration(240).start()).start();
+                break;
+            case 6: // reconciliação
+                fox.setEmotion("surpreso");
+                buddy.animate().translationX(dp(20)).alpha(1f).setDuration(450)
+                        .withEndAction(() -> { buddy.animate().translationX(0).setDuration(350).start(); fox.setEmotion("feliz"); }).start();
+                break;
+            default: // missão em equipe
+                buddy.animate().rotationBy(360).setDuration(650).start();
+                fox.animate().rotationBy(-360).setDuration(650).start();
+                break;
         }
+        addBondPoints(1);
+        remember("Os mascotes tiveram um momento social: " + moments[index]);
     }
 
     private final Runnable refresh = new Runnable() {
@@ -518,128 +563,3 @@ public class FloatingPetService extends Service {
             float startX, startY, lastX, lastY, flingX, flingY;
             int originalX, originalY;
             long lastMoveAt;
-            boolean dragged;
-
-            @Override public boolean onTouch(View view, MotionEvent event) {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        stopBallMotion();
-                        lastPetInteractionAt = System.currentTimeMillis();
-                        startX = lastX = event.getRawX();
-                        startY = lastY = event.getRawY();
-                        lastMoveAt = event.getEventTime();
-                        flingX = flingY = 0f;
-                        originalX = params.x;
-                        originalY = params.y;
-                        dragged = false;
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        float dx = event.getRawX() - startX;
-                        float dy = event.getRawY() - startY;
-                        long moveAt = event.getEventTime();
-                        long elapsed = Math.max(1L, moveAt - lastMoveAt);
-                        flingX = (event.getRawX() - lastX) * 16.7f / elapsed;
-                        flingY = (event.getRawY() - lastY) * 16.7f / elapsed;
-                        lastX = event.getRawX();
-                        lastY = event.getRawY();
-                        lastMoveAt = moveAt;
-                        if (Math.abs(dx) > 7 || Math.abs(dy) > 7) dragged = true;
-                        if (dragged) {
-                            params.x = Math.max(0, originalX - (int) dx);
-                            params.y = Math.max(0, originalY + (int) dy);
-                            try { wm.updateViewLayout(bubble, params); }
-                            catch (Exception ignored) { }
-                        }
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        if (!dragged) {
-                            long now = System.currentTimeMillis();
-                            addBondPoints(1);
-                            remember("Você fez carinho no mascote");
-                            // Os cinco toques precisam acontecer em sequência, sem pausas longas.
-                            if (now - lastTapAt > 1800L) tapCount = 0;
-                            lastTapAt = now;
-                            tapCount++;
-                            fox.setEmotion("animado");
-                            if (tapCount >= 5) {
-                                tapCount = 0;
-                                speech.setText("Oba! Abrindo meus controles. 🦊");
-                                speech.setVisibility(View.VISIBLE);
-                                lastPhraseAt = now;
-                                Intent open = new Intent(FloatingPetService.this, MainActivity.class);
-                                open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                                startActivity(open);
-                            } else {
-                                speech.setText("Toque mais " + (5 - tapCount)
-                                        + " vez(es) para abrir os controles. 💕");
-                                speech.setVisibility(View.VISIBLE);
-                                lastPhraseAt = now;
-                            }
-                        } else {
-                            tapCount = 0;
-                            // O gesto vira um lançamento: o mascote quica nas laterais,
-                            // no topo e na base, como uma bolinha.
-                            throwPet(-flingX, flingY);
-                        }
-                        return true;
-                }
-                return true;
-            }
-        });
-
-        bubble = box;
-        try {
-            wm.addView(bubble, params);
-        } catch (Exception e) {
-            stopSelf();
-            return;
-        }
-        resizePet(getSharedPreferences(PREFS, MODE_PRIVATE).getInt("fox_size", 120));
-        lastPhraseAt = 0;
-        lastPetInteractionAt = System.currentTimeMillis();
-        lastIdleReactionAt = 0L;
-        lastPhraseRequest = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("phrase_request", 0L);
-        petLevel = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("pet_level", 1);
-        fox.setEvolutionStage(petLevel);
-        remember("Mascote iniciou uma nova companhia");
-        showPhrase();
-        handler.post(refresh);
-    }
-
-    private GradientDrawable roundBubble() {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(0xEE29233F);
-        d.setCornerRadius(dp(16));
-        d.setStroke(dp(1), 0xFFFFB76B);
-        return d;
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL, "PixelPal", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Notificação do mascote flutuante");
-            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE))
-                    .createNotificationChannel(channel);
-        }
-    }
-
-    @Override public void onDestroy() {
-        handler.removeCallbacks(refresh);
-        stopBallMotion();
-        if (wm != null && bubble != null) {
-            try { wm.removeView(bubble); } catch (Exception ignored) { }
-        }
-        if (voice != null) {
-            voice.stop();
-            voice.shutdown();
-            voice = null;
-        }
-        super.onDestroy();
-    }
-
-    @Override public IBinder onBind(Intent intent) {
-        return null;
-    }
-}
