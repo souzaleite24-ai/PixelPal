@@ -27,10 +27,13 @@ public class ArcadeActivity extends Activity {
     private int coinsEarned = 0;
 
     private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + .5f); }
+    // Visual retrô: blocos retos, contornos grossos e paleta de arcade 8-bit.
     private GradientDrawable shape(int color, int stroke) {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{color, adjust(color, -18)});
-        d.setCornerRadius(dp(18)); d.setStroke(dp(1), stroke); return d;
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(0);
+        d.setStroke(dp(3), stroke);
+        return d;
     }
     private int adjust(int color, int delta) {
         return Color.rgb(Math.max(0,Math.min(255,Color.red(color)+delta)),
@@ -39,38 +42,48 @@ public class ArcadeActivity extends Activity {
     }
     private TextView label(String value, int size, int color, boolean bold) {
         TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
+        t.setLetterSpacing(0.035f);
         t.setGravity(Gravity.CENTER); t.setPadding(dp(12), dp(10), dp(12), dp(10)); return t;
     }
     private void button(LinearLayout parent, String value, Runnable action) {
         TextView b = label(value, 16, Color.WHITE, true);
-        b.setBackground(shape(0xFF302B49,0xFF655B86)); b.setClickable(true);
-        b.setElevation(dp(3));
+        b.setBackground(shape(0xFF183B3A,0xFF63E6BE)); b.setClickable(true);
+        b.setElevation(0);
+        b.setAllCaps(false);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(58));
-        p.topMargin = dp(8); parent.addView(b,p);
+        p.topMargin = dp(9); p.leftMargin=dp(2); p.rightMargin=dp(2); parent.addView(b,p);
         b.setOnClickListener(v -> { if (action != null) action.run(); });
     }
     private void heading(String value) {
-        TextView t = label(value, 23, 0xFFFFC36D, true);
-        root.addView(t,new LinearLayout.LayoutParams(-1,dp(66)));
+        TextView t = label("▰ "+value+" ▰", 20, 0xFFFFD166, true);
+        t.setBackground(shape(0xFF202A44,0xFFFFD166));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(76));
+        p.bottomMargin=dp(10); root.addView(t,p);
     }
     @Override public void onCreate(Bundle b) {
-        super.onCreate(b); getWindow().setStatusBarColor(0xFF0F0E1D);
-        getWindow().setNavigationBarColor(0xFF0F0E1D);
+        super.onCreate(b); getWindow().setStatusBarColor(0xFF101827);
+        getWindow().setNavigationBarColor(0xFF101827);
         prefs=getSharedPreferences("pixelpal_session",MODE_PRIVATE); showMenu();
     }
     private void base(String title) {
-        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(0xFF0F0E1D);
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(0xFF101827);
+        scroll.setVerticalScrollBarEnabled(false);
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18),dp(14),dp(18),dp(24)); scroll.addView(root); setContentView(scroll);
+        root.setPadding(dp(14),dp(14),dp(14),dp(24));
+        root.setBackgroundColor(0xFF101827); scroll.addView(root); setContentView(scroll);
         heading(title);
     }
     private void panel(String text) {
-        TextView t=label(text,15,0xFFE5E0F2,false); t.setBackground(shape(0xFF201D32,0xFF39334F));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.topMargin=dp(8); p.bottomMargin=dp(8); root.addView(t,p);
+        TextView t=label(text,14,0xFFE5F7F2,false);
+        t.setBackground(shape(0xFF202A44,0xFF4D648D));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.topMargin=dp(7); p.bottomMargin=dp(7); p.leftMargin=dp(2); p.rightMargin=dp(2);
+        root.addView(t,p);
     }
     private void showMenu() {
-        base("🎮 PIXELPAL ARCADE");
+        base("PIXELPAL ARCADE");
+        panel("INSERT COIN  •  PLAYER 1  •  8-BIT MODE");
         int coins=prefs.getInt("arcade_coins",0), xp=prefs.getInt("arcade_xp",0);
         panel("🪙 "+coins+" moedas     ⭐ "+xp+" XP     🎯 "+prefs.getInt("arcade_games_completed",0)+" partidas");
         panel("Escolha um desafio! Faça sequências, bata recordes e ajude seu mascote a evoluir.");
@@ -218,13 +231,13 @@ public class ArcadeActivity extends Activity {
         prefs.edit().putInt("arcade_xp",xp).putInt("arcade_coins",prefs.getInt("arcade_coins",0)+earned)
             .putInt("arcade_games_completed",completed).putInt("pet_xp",prefs.getInt("pet_xp",0)+score*3+5)
             .putInt("pet_level",Math.min(10,1+xp/100)).apply();
-        base("🎉 FIM DE JOGO!");
+        base("FIM DE JOGO!");
         panel("Você terminou "+currentGame+"!\n⭐ Pontuação: "+score+"\n🪙 +"+earned+" moedas\n✨ +"+gainedXp+" XP\n"+(score>=targetRounds()?"Mandou muito bem! 🌟":"Boa partida! Tente bater seu recorde."));
         button(root,"🔁 Jogar novamente",()->startGame(currentGame));
         button(root,"🎮 Voltar ao Arcade",this::showMenu);
     }
     private void showAchievements() {
-        base("🏆 CONQUISTAS");
+        base("CONQUISTAS");
         int n=prefs.getInt("arcade_games_completed",0);
         panel((n>=1?"🏅":"🔒")+" Primeira partida — "+n+"/1");
         panel((n>=5?"🥉":"🔒")+" Jogador dedicado — "+n+"/5 partidas");
