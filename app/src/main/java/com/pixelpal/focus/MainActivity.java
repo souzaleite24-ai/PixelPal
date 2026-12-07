@@ -443,7 +443,7 @@ public class MainActivity extends Activity {
             } catch (NumberFormatException ignored) { }
         }
         if (!actionsByApp.isEmpty()) {
-            out.append("\\nAÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):\\n");
+            out.append("\nAÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):\n");
             for (String pkg : actionsByApp.keySet()) {
                 String appName = pkg;
                 try {
@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
                         .append(actions.containsKey("toque") ? actions.get("toque") : 0).append(" toques, ")
                         .append(actions.containsKey("rolagem") ? actions.get("rolagem") : 0).append(" rolagens, ")
                         .append(actions.containsKey("selecao") ? actions.get("selecao") : 0).append(" seleções, ")
-                        .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos\\n");
+                        .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos\n");
             }
         }
         out.append("\nObservação: tempos aproximados, calculados entre mudanças de aplicativo. ");
