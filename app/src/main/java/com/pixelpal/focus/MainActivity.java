@@ -405,7 +405,8 @@ public class MainActivity extends Activity {
         Map<String, Long> durations = new HashMap<>();
         java.util.ArrayList<Long> times = new java.util.ArrayList<>();
         java.util.ArrayList<String> packages = new java.util.ArrayList<>();
-        for (String line : history.split("\\n")) {
+        for (String line : history.split("\
+")) {
             String[] parts = line.split("\\|", 2);
             if (parts.length != 2) continue;
             try {
@@ -425,11 +426,17 @@ public class MainActivity extends Activity {
         }
         SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
         StringBuilder out = new StringBuilder();
-        out.append("RELATÓRIO DIÁRIO PIXELPAL\nData: ").append(dateFormat.format(new Date(now))).append("\n\n");
+        out.append("RELATÓRIO DIÁRIO PIXELPAL
+Data: ").append(dateFormat.format(new Date(now))).append("
+
+");
         if (times.isEmpty()) {
-            out.append("Nenhuma troca de aplicativo foi registrada hoje.\n");
+            out.append("Nenhuma troca de aplicativo foi registrada hoje.
+");
         } else {
-            out.append("Trocas de aplicativo registradas: ").append(times.size()).append("\n\n");
+            out.append("Trocas de aplicativo registradas: ").append(times.size()).append("
+
+");
             for (String pkg : counts.keySet()) {
                 String appName = pkg;
                 try {
@@ -438,12 +445,14 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) { }
                 out.append("• ").append(appName)
                         .append(" — ").append(counts.get(pkg)).append(" abertura(s), cerca de ")
-                        .append(durations.get(pkg)).append(" min\n");
+                        .append(durations.get(pkg)).append(" min
+");
             }
         }
         Map<String, Map<String, Integer>> actionsByApp = new HashMap<>();
         String interactionHistory = prefs.getString("interaction_log", "");
-        for (String line : interactionHistory.split("\\n")) {
+        for (String line : interactionHistory.split("\
+")) {
             String[] parts = line.split("\\|", 3);
             if (parts.length != 3) continue;
             try {
@@ -458,7 +467,9 @@ public class MainActivity extends Activity {
             } catch (NumberFormatException ignored) { }
         }
         if (!actionsByApp.isEmpty()) {
-            out.append("\nAÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):\n");
+            out.append("
+AÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):
+");
             for (String pkg : actionsByApp.keySet()) {
                 String appName = pkg;
                 try {
@@ -470,13 +481,18 @@ public class MainActivity extends Activity {
                         .append(actions.containsKey("toque") ? actions.get("toque") : 0).append(" toques, ")
                         .append(actions.containsKey("rolagem") ? actions.get("rolagem") : 0).append(" rolagens, ")
                         .append(actions.containsKey("selecao") ? actions.get("selecao") : 0).append(" seleções, ")
-                        .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos\n");
+                        .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos
+");
             }
         }
         String textHistory = prefs.getString("screen_text_log", "");
         if (!textHistory.isEmpty()) {
-            out.append("\n\nTRECHOS DE TEXTO DOS APLICATIVOS SELECIONADOS (revise antes de compartilhar):\n");
-            for (String line : textHistory.split("\n")) {
+            out.append("
+
+TRECHOS DE TEXTO DOS APLICATIVOS SELECIONADOS (revise antes de compartilhar):
+");
+            for (String line : textHistory.split("
+")) {
                 String[] parts = line.split("\\|", 3);
                 if (parts.length != 3) continue;
                 try {
@@ -487,11 +503,13 @@ public class MainActivity extends Activity {
                         appName = getPackageManager().getApplicationLabel(
                                 getPackageManager().getApplicationInfo(parts[1], 0)).toString();
                     } catch (Exception ignored) { }
-                    out.append("• ").append(appName).append(": ").append(parts[2]).append("\n");
+                    out.append("• ").append(appName).append(": ").append(parts[2]).append("
+");
                 } catch (NumberFormatException ignored) { }
             }
         }
-        out.append("\nObservação: tempos aproximados, calculados entre mudanças de aplicativo. ");
+        out.append("
+Observação: tempos aproximados, calculados entre mudanças de aplicativo. ");
         out.append("A captura só ocorre nos aplicativos escolhidos e com a opção ativada. Trechos são mantidos localmente; revise a prévia antes do compartilhamento.");
         return out.toString();
     }
@@ -541,7 +559,9 @@ public class MainActivity extends Activity {
             if (pkg.equals(getPackageName()) || pkg.contains("bank") || pkg.contains("banco")
                     || pkg.contains("wallet") || pkg.contains("mail") || pkg.contains("email")
                     || pkg.contains("gmail") || pkg.contains("whatsapp") || pkg.contains("telegram")
-                    || pkg.contains("messenger") || pkg.contains("sms") || pkg.contains("message")\n                    || pkg.contains("browser") || pkg.contains("chrome") || pkg.contains("firefox")\n                    || pkg.contains("instagram") || pkg.contains("facebook") || pkg.contains("tiktok")
+                    || pkg.contains("messenger") || pkg.contains("sms") || pkg.contains("message")
+                    || pkg.contains("browser") || pkg.contains("chrome") || pkg.contains("firefox")
+                    || pkg.contains("instagram") || pkg.contains("facebook") || pkg.contains("tiktok")
                     || pkg.contains("password") || pkg.contains("authenticator")
                     || pkg.contains("keyboard") || pkg.contains("inputmethod")) continue;
             safeApps.add(app);
