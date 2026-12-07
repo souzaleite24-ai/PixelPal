@@ -259,6 +259,15 @@ public class MainActivity extends Activity {
         addAction(soundRow, prefs.getBoolean("sound_enabled", true) ? "🔊  Sons e voz ligados" : "🔇  Sons e voz desligados",
                 false, this::toggleSounds, 1);
 
+        LinearLayout roastRow = new LinearLayout(this);
+        roastRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams roastLp = lp(-1, 48);
+        roastLp.topMargin = dp(7);
+        petCard.addView(roastRow, roastLp);
+        addAction(roastRow, prefs.getBoolean("roast_mode", false)
+                ? "😈  Modo debochado ligado" : "😊  Modo debochado desligado",
+                false, this::toggleRoastMode, 1);
+
         sectionTitle(root, "INTERAÇÃO COM OUTROS APLICATIVOS");
         LinearLayout interactionCard = column();
         interactionCard.setPadding(dp(16), dp(15), dp(16), dp(15));
@@ -328,6 +337,13 @@ public class MainActivity extends Activity {
         boolean enabled = !prefs.getBoolean("sound_enabled", true);
         prefs.edit().putBoolean("sound_enabled", enabled).apply();
         status.setText(enabled ? "Sons dos animais e voz ativados! 🔊" : "Sons e voz desativados. 🔇");
+        buildScreen();
+    }
+
+    private void toggleRoastMode() {
+        boolean enabled = !prefs.getBoolean("roast_mode", false);
+        prefs.edit().putBoolean("roast_mode", enabled).apply();
+        status.setText(enabled ? "Modo debochado ativado! Aguenta a zoeira. 😈" : "Modo debochado desativado. De volta ao carinho. 💗");
         buildScreen();
     }
 
