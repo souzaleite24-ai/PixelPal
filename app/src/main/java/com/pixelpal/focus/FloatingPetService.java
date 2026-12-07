@@ -81,6 +81,7 @@ public class FloatingPetService extends Service {
     private PixelFoxView buddy;
     private long lastBuddyAt;
     private long lastWorldEventAt;
+    private long lastSpecialEventAt;
     private int petLevel = 1;
     // Física do minijogo: o mascote quica pelas quatro bordas da tela.
     private float ballVelocityX;
@@ -558,8 +559,8 @@ public class FloatingPetService extends Service {
                 }
             }
             long specialAt = p.getLong("pet_special_at", 0L);
-            if (specialAt > lastExternalEventAt) {
-                lastExternalEventAt = specialAt;
+            if (specialAt > lastSpecialEventAt) {
+                lastSpecialEventAt = specialAt;
                 showWorldEvent(p.getString("pet_special_message", "Evento surpresa! 🐾"));
             }
             long nowForWorld = System.currentTimeMillis();
