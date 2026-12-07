@@ -17,6 +17,7 @@ public class PixelFoxView extends View {
     private String emotion = "feliz";
     private String animal = "raposa";
     private int evolutionStage = 1;
+    private String accessory = "none";
 
     public void setEvolutionStage(int value) {
         int next = Math.max(1, Math.min(10, value));
@@ -300,6 +301,35 @@ public class PixelFoxView extends View {
             canvas.drawText("z", 109, 15, paint);
         }
 
+        // Acessórios cosméticos escolhidos pelo usuário.
+        paint.setShader(null);
+        paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        paint.setTextSize(22);
+        if ("bow".equals(accessory)) {
+            paint.setColor(0xFFFF72B6);
+            canvas.drawText("🎀", 88, 36, paint);
+        } else if ("crown".equals(accessory)) {
+            paint.setColor(0xFFFFD34E);
+            canvas.drawText("♛", 91, 25, paint);
+        } else if ("glasses".equals(accessory)) {
+            paint.setColor(0xFF26364D);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(3.5f);
+            canvas.drawCircle(43, 59, 9, paint);
+            canvas.drawCircle(85, 59, 9, paint);
+            canvas.drawLine(52, 59, 76, 59, paint);
+            paint.setStyle(Paint.Style.FILL);
+        } else if ("party".equals(accessory)) {
+            paint.setColor(0xFFFF8A45);
+            canvas.drawText("🎉", 91, 31, paint);
+        } else if ("scarf".equals(accessory)) {
+            paint.setColor(0xFF55B9E8);
+            paint.setStrokeWidth(7);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(42, 101, 87, 101, paint);
+            canvas.drawLine(76, 101, 70, 115, paint);
+        }
+        paint.setTypeface(android.graphics.Typeface.DEFAULT);
         canvas.restore();
         postInvalidateDelayed(90);
     }
