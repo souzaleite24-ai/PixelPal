@@ -111,6 +111,7 @@ public class PixelFoxView extends View {
         boolean focused = emotion.equals("foco");
         boolean excited = emotion.equals("animado");
         boolean surprised = emotion.equals("surpreso");
+        boolean angry = emotion.equals("bravo") || emotion.equals("irritado");
 
         // Saltinhos automáticos, mais frequentes no humor animado.
         float cycle = excited ? 1150f : (sleepy || focused ? 3200f : 2200f);
@@ -208,6 +209,9 @@ public class PixelFoxView extends View {
         if (focused) {
             canvas.drawLine(34, 47, 51, 51, paint);
             canvas.drawLine(77, 51, 94, 47, paint);
+        } else if (angry) {
+            canvas.drawLine(34, 49, 51, 44, paint);
+            canvas.drawLine(77, 44, 94, 49, paint);
         } else if (surprised) {
             canvas.drawArc(34, 38, 53, 50, 180, 180, false, paint);
             canvas.drawArc(75, 38, 94, 50, 180, 180, false, paint);
@@ -234,7 +238,17 @@ public class PixelFoxView extends View {
         nose.moveTo(58, 75); nose.quadTo(64, 70, 70, 75);
         nose.quadTo(69, 82, 64, 82); nose.quadTo(59, 82, 58, 75);
         path(canvas, nose, animal.equals("gato") || animal.equals("coelho") ? 0xFFFF8FAF : 0xFF59313A);
-        mouth(canvas, !focused && !sleepy, surprised);
+        mouth(canvas, !focused && !sleepy && !angry, surprised);
+        if (angry) {
+            paint.setShader(null);
+            paint.setColor(0xFFE94B5B);
+            paint.setTextSize(19);
+            paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            canvas.drawText("💢", 91, 27, paint);
+            paint.setTextSize(10);
+            canvas.drawText("TOC!", 7, 70, paint);
+            paint.setTypeface(android.graphics.Typeface.DEFAULT);
+        }
 
         // Pequena língua quando está animada
         if (excited) oval(canvas, 60, 83, 69, 92, 0xFFFF7185);
