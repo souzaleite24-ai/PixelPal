@@ -330,6 +330,22 @@ public class MainActivity extends Activity {
         addAction(reportRow, "Prévia do relatório", false, this::previewReport, 1);
         addAction(reportRow, "Enviar por e-mail", true, this::emailReport, 1);
 
+        sectionTitle(root, "PIXELPAL ARCADE");
+        LinearLayout arcadeCard = column();
+        arcadeCard.setPadding(dp(16), dp(15), dp(16), dp(15));
+        arcadeCard.setBackground(shape(0xFF211D38, 20, 0xFF393252));
+        root.addView(arcadeCard, lp(-1, -2));
+        TextView arcadeInfo = text("10 minijogos com seus mascotes! Ganhe moedas, experiência e conquistas. Seu progresso fica salvo neste aparelho.", 13, 0xFFC4BED6, false);
+        arcadeCard.addView(arcadeInfo, lp(-1, -2));
+        LinearLayout arcadeRow = new LinearLayout(this);
+        arcadeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams arcadeLp = lp(-1, 52);
+        arcadeLp.topMargin = dp(12);
+        arcadeCard.addView(arcadeRow, arcadeLp);
+        addAction(arcadeRow, "🎮  Jogar PixelPal Arcade", true, () -> {
+            startActivity(new Intent(this, ArcadeActivity.class));
+        }, 1);
+
         TextView tip = text("DICA  ·  Seu bichinho fala frases motivacionais e brincalhonas automaticamente. Use o controle para ajustar o tamanho e toque em “Fazer a raposa falar” para mostrar uma nova frase.", 11, 0xFF928BAE, false);
         tip.setGravity(Gravity.CENTER);
         tip.setPadding(dp(8), dp(17), dp(8), 0);
