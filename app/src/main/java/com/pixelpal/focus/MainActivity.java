@@ -3,14 +3,18 @@ package com.pixelpal.focus;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
 import android.view.Gravity;
-import android.widget.Button;
+import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -21,19 +25,30 @@ public class MainActivity extends Activity {
     private static final String END_AT = "end_at";
     private static final String DURATION = "duration";
     private static final String MODE = "mode";
+
     private final Handler handler = new Handler();
-    private TextView timer, status;
     private SharedPreferences prefs;
+    private TextView timer, status, modeLabel, pauseAction;
+    private ProgressBar progress;
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
+            if (prefs == null || timer == null) return;
             long end = prefs.getLong(END_AT, 0L);
-            long remaining = end > 0 ? Math.max(0, (end - System.currentTimeMillis() + 999) / 1000) : prefs.getInt(DURATION, 25 * 60);
+            int total = Math.max(1, prefs.getInt(DURATION, 25 * 60));
+            long remaining = end > 0
+                    ? Math.max(0, (end - System.currentTimeMillis() + 999) / 1000)
+                    : prefs.getInt(DURATION, 25 * 60);
             timer.setText(format(remaining));
+            int percent = (int) Math.max(0, Math.min(100, remaining * 100 / total));
+            progress.setProgress(percent);
             if (end > 0 && remaining == 0) {
-                prefs.edit().putLong(END_AT, 0L).putString(MODE, "Concluído").apply();
-                status.setText("Sessão concluída! Parabéns. Hora de descansar.");
+                prefs.edit().putLong(END_AT, 0L).putInt(DURATION, 0).putString(MODE, "Concluído").apply();
+                status.setText("Muito bem! Sua sessão foi concluída. Hora de descansar.");
+                modeLabel.setText("SESSÃO CONCLUÍDA");
                 stopOverlayService();
+            } else {
+                updateModeLabel();
             }
             handler.postDelayed(this, 500);
         }
@@ -45,42 +60,174 @@ public class MainActivity extends Activity {
         buildScreen();
     }
 
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private GradientDrawable shape(int color, int radius, int strokeColor) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        if (strokeColor != 0) d.setStroke(dp(1), strokeColor);
+        return d;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    private LinearLayout.LayoutParams lp(int width, int height) {
+        return new LinearLayout.LayoutParams(width < 0 ? width : dp(width), height < 0 ? height : dp(height));
+    }
+
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(26, 28, 26, 24);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setBackgroundColor(Color.rgb(23, 21, 40));
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(Color.rgb(15, 14, 29));
+
+        LinearLayout root = column();
+        root.setPadding(dp(22), dp(22), dp(22), dp(28));
         scroll.addView(root);
 
-        TextView title = new TextView(this);
-        title.setText("PIXELPAL"); title.setTextColor(Color.rgb(255, 190, 85));
-        title.setTextSize(29); title.setGravity(Gravity.CENTER); title.setLetterSpacing(.16f);
-        root.addView(title, match(58));
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        TextView brand = text("PIXELPAL", 23, Color.rgb(255, 190, 100), true);
+        brand.setLetterSpacing(.12f);
+        header.addView(brand, new LinearLayout.LayoutParams(0, dp(42), 1));
+        TextView tag = text("SEU COMPANHEIRO", 10, Color.rgb(174, 167, 204), true);
+        tag.setGravity(Gravity.CENTER);
+        tag.setPadding(dp(11), dp(8), dp(11), dp(8));
+        tag.setBackground(shape(0xFF24213B, 18, 0xFF393452));
+        header.addView(tag);
+        root.addView(header);
+
+        LinearLayout hero = column();
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(14), dp(12), dp(14), dp(12));
+        hero.setBackground(shape(0xFF211D38, 26, 0xFF393252));
+        LinearLayout.LayoutParams heroLp = lp(-1, -2);
+        heroLp.topMargin = dp(14);
+        root.addView(hero, heroLp);
+
         PixelFoxView fox = new PixelFoxView(this);
-        root.addView(fox, new LinearLayout.LayoutParams(220, 220));
-        TextView intro = new TextView(this);
-        intro.setText("Seu pequeno parceiro de concentração"); intro.setTextColor(Color.WHITE);
-        intro.setTextSize(16); intro.setGravity(Gravity.CENTER); root.addView(intro, match(48));
-        timer = new TextView(this); timer.setTextColor(Color.WHITE); timer.setTextSize(50);
-        timer.setGravity(Gravity.CENTER); root.addView(timer, match(82));
-        status = new TextView(this); status.setTextColor(Color.LTGRAY); status.setTextSize(14);
-        status.setGravity(Gravity.CENTER); root.addView(status, match(48));
+        hero.addView(fox, lp(164, 164));
 
-        addButton(root, "Iniciar foco · 25 minutos", () -> startSession(25, "Foco"));
-        addButton(root, "Pausa · 5 minutos", () -> startSession(5, "Pausa"));
-        addButton(root, "Pausar / continuar", this::toggleSession);
-        addButton(root, "Encerrar sessão", this::resetSession);
-        addButton(root, "Ativar mascote flutuante", this::activateOverlay);
-        addButton(root, "Ocultar mascote", this::stopOverlayService);
+        TextView greeting = text("Oi! Vamos focar juntos?", 21, Color.WHITE, true);
+        greeting.setGravity(Gravity.CENTER);
+        hero.addView(greeting, lp(-1, 34));
+        TextView sub = text("Pequenos passos também levam longe.", 13, 0xFFB9B4CC, false);
+        sub.setGravity(Gravity.CENTER);
+        hero.addView(sub, lp(-1, 28));
 
-        TextView hint = new TextView(this);
-        hint.setText("Dica: permita a sobreposição para ver a raposinha em qualquer aplicativo. Arraste o mascote para mudar de posição.");
-        hint.setTextColor(Color.rgb(177, 174, 196)); hint.setTextSize(13);
-        hint.setGravity(Gravity.CENTER); hint.setPadding(10, 18, 10, 0); root.addView(hint, match(76));
+        LinearLayout timerCard = column();
+        timerCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+        timerCard.setBackground(shape(0xFF19172C, 22, 0xFF393252));
+        LinearLayout.LayoutParams timerLp = lp(-1, -2);
+        timerLp.topMargin = dp(14);
+        root.addView(timerCard, timerLp);
+
+        LinearLayout timerHeader = new LinearLayout(this);
+        timerHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView timerTitle = text("TEMPO DA SESSÃO", 11, 0xFFAAA4C5, true);
+        timerTitle.setLetterSpacing(.10f);
+        timerHeader.addView(timerTitle, new LinearLayout.LayoutParams(0, dp(24), 1));
+        modeLabel = text("PRONTO PARA COMEÇAR", 10, 0xFFFFC36D, true);
+        modeLabel.setGravity(Gravity.CENTER);
+        timerHeader.addView(modeLabel);
+        timerCard.addView(timerHeader);
+
+        timer = text("25:00", 48, Color.WHITE, true);
+        timer.setGravity(Gravity.CENTER);
+        timer.setLetterSpacing(.04f);
+        timerCard.addView(timer, lp(-1, 76));
+
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setProgressTintList(ColorStateList.valueOf(0xFFFFAD55));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(0xFF39344F));
+        timerCard.addView(progress, lp(-1, 7));
+
+        status = text("Escolha uma sessão e a raposinha vai acompanhar você.", 13, 0xFFC4BED6, false);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(0, dp(12), 0, 0);
+        timerCard.addView(status, lp(-1, -2));
+
+        sectionTitle(root, "SUA ROTINA");
+        LinearLayout startRow = new LinearLayout(this);
+        startRow.setOrientation(LinearLayout.HORIZONTAL);
+        root.addView(startRow, lp(-1, 58));
+        addAction(startRow, "▶  Foco · 25 min", true, () -> startSession(25, "Foco"), 1);
+        addAction(startRow, "☕  Pausa · 5 min", false, () -> startSession(5, "Pausa"), 1);
+
+        LinearLayout controlRow = new LinearLayout(this);
+        controlRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams controlLp = lp(-1, 54);
+        controlLp.topMargin = dp(9);
+        root.addView(controlRow, controlLp);
+        pauseAction = addAction(controlRow, "Ⅱ  Pausar", false, this::toggleSession, 1);
+        addAction(controlRow, "↻  Reiniciar", false, this::resetSession, 1);
+
+        sectionTitle(root, "MASCOTE FLUTUANTE");
+        LinearLayout petCard = column();
+        petCard.setPadding(dp(16), dp(15), dp(16), dp(15));
+        petCard.setBackground(shape(0xFF211D38, 20, 0xFF393252));
+        root.addView(petCard, lp(-1, -2));
+
+        TextView petText = text("Deixe a raposinha pertinho enquanto usa outros aplicativos.", 13, 0xFFC4BED6, false);
+        petText.setGravity(Gravity.CENTER_VERTICAL);
+        petCard.addView(petText, lp(-1, -2));
+
+        LinearLayout petRow = new LinearLayout(this);
+        petRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams petRowLp = lp(-1, 52);
+        petRowLp.topMargin = dp(12);
+        petCard.addView(petRow, petRowLp);
+        addAction(petRow, "Ativar mascote", true, this::activateOverlay, 1);
+        addAction(petRow, "Ocultar", false, this::stopOverlayService, 1);
+
+        TextView tip = text("DICA  ·  Toque na raposa para voltar aos controles. Segure e arraste para mudar sua posição.", 11, 0xFF928BAE, false);
+        tip.setGravity(Gravity.CENTER);
+        tip.setPadding(dp(8), dp(17), dp(8), 0);
+        root.addView(tip, lp(-1, -2));
+
         setContentView(scroll);
         updateStatus();
+        updateModeLabel();
+    }
+
+    private void sectionTitle(LinearLayout root, String label) {
+        TextView t = text(label, 12, 0xFFFFC36D, true);
+        t.setLetterSpacing(.10f);
+        LinearLayout.LayoutParams p = lp(-1, 28);
+        p.topMargin = dp(18);
+        root.addView(t, p);
+    }
+
+    private TextView addAction(LinearLayout parent, String label, boolean primary, Runnable action, float weight) {
+        TextView b = text(label, 13, Color.WHITE, true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(7), 0, dp(7), 0);
+        b.setBackground(shape(primary ? 0xFFB96537 : 0xFF302B49, 16, primary ? 0xFFFFB36C : 0xFF494263));
+        b.setElevation(dp(2));
+        b.setClickable(true);
+        b.setFocusable(true);
+        b.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, weight);
+        p.setMargins(dp(4), 0, dp(4), 0);
+        parent.addView(b, p);
+        return b;
     }
 
     private void startSession(int minutes, String mode) {
@@ -88,6 +235,7 @@ public class MainActivity extends Activity {
         prefs.edit().putLong(END_AT, end).putInt(DURATION, minutes * 60).putString(MODE, mode).apply();
         status.setText(mode.equals("Foco") ? "Você consegue! Um passo de cada vez." : "Respire, alongue-se e recarregue.");
         ensureOverlayIfAllowed();
+        updateModeLabel();
     }
 
     private void toggleSession() {
@@ -95,18 +243,20 @@ public class MainActivity extends Activity {
         if (end > 0) {
             long seconds = Math.max(0, (end - System.currentTimeMillis() + 999) / 1000);
             prefs.edit().putLong(END_AT, 0L).putInt(DURATION, (int) seconds).putString(MODE, "Pausado").apply();
-            status.setText("Sessão pausada.");
+            status.setText("Sessão pausada. Quando quiser, continue de onde parou.");
         } else {
             int seconds = prefs.getInt(DURATION, 25 * 60);
             if (seconds <= 0) seconds = 25 * 60;
             prefs.edit().putLong(END_AT, System.currentTimeMillis() + seconds * 1000L).putString(MODE, "Em andamento").apply();
             status.setText("De volta à concentração!");
         }
+        updateModeLabel();
     }
 
     private void resetSession() {
         prefs.edit().putLong(END_AT, 0L).putInt(DURATION, 25 * 60).putString(MODE, "Pronto").apply();
-        status.setText("Pronto para uma nova sessão?");
+        status.setText("Tudo pronto para uma nova sessão.");
+        updateModeLabel();
     }
 
     private void activateOverlay() {
@@ -127,16 +277,53 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void stopOverlayService() { stopService(new Intent(this, FloatingPetService.class)); }
-    private void updateStatus() { status.setText(prefs.getString(MODE, "Pronto para começar?")); }
-    private String format(long seconds) { return String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60); }
-    private LinearLayout.LayoutParams match(int h) { return new LinearLayout.LayoutParams(-1, h); }
-    private void addButton(LinearLayout root, String label, Runnable action) {
-        Button b = new Button(this); b.setText(label); b.setTextColor(Color.WHITE); b.setAllCaps(false);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(93, 67, 145)));
-        b.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams lp = match(56); lp.topMargin = 5; lp.bottomMargin = 5; root.addView(b, lp);
+    private void stopOverlayService() {
+        stopService(new Intent(this, FloatingPetService.class));
+        if (status != null) status.setText("Mascote ocultada. Você pode ativá-la quando quiser.");
     }
-    @Override protected void onResume() { super.onResume(); if (prefs != null) { handler.removeCallbacks(ticker); handler.post(ticker); } }
-    @Override protected void onPause() { super.onPause(); handler.removeCallbacks(ticker); }
+
+    private void updateStatus() {
+        String mode = prefs.getString(MODE, "Pronto");
+        status.setText("Pronto".equals(mode) ? "Escolha uma sessão e a raposinha vai acompanhar você." : mode);
+    }
+
+    private void updateModeLabel() {
+        if (modeLabel == null) return;
+        String mode = prefs.getString(MODE, "Pronto");
+        String label;
+        if ("Foco".equals(mode) || "Em andamento".equals(mode)) label = "EM ANDAMENTO";
+        else if ("Pausa".equals(mode)) label = "MOMENTO DE PAUSA";
+        else if ("Pausado".equals(mode)) label = "SESSÃO PAUSADA";
+        else if ("Concluído".equals(mode)) label = "SESSÃO CONCLUÍDA";
+        else label = "PRONTO PARA COMEÇAR";
+        modeLabel.setText(label);
+        if (pauseAction != null) {
+            pauseAction.setText(prefs.getLong(END_AT, 0L) > 0 ? "Ⅱ  Pausar" : "▶  Continuar");
+        }
+    }
+
+    private String format(long seconds) {
+        return String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (prefs != null) {
+            handler.removeCallbacks(ticker);
+            handler.post(ticker);
+            if (status != null && !Settings.canDrawOverlays(this)) {
+                // A permissão pode ter sido concedida nas configurações do Android.
+            }
+        }
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(ticker);
+    }
+
+    @Override protected void onDestroy() {
+        handler.removeCallbacks(ticker);
+        super.onDestroy();
+    }
 }
