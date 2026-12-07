@@ -52,6 +52,7 @@ public class FloatingPetService extends Service {
     private int phraseIndex;
     private int tapCount;
     private long lastTapAt;
+    private long lastExternalEventAt;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -94,6 +95,17 @@ public class FloatingPetService extends Service {
                 }
                 fox.setAnimal(p.getString("pet_type", "raposa"));
                 resizePet(p.getInt("fox_size", 120));
+            }
+            long externalAt = p.getLong("external_event_at", 0L);
+            if (externalAt > lastExternalEventAt) {
+                lastExternalEventAt = externalAt;
+                String reaction = p.getString("external_event_message", "Você abriu outro aplicativo. Vamos nessa!");
+                if (speech != null) {
+                    speech.setText(reaction);
+                    speech.setVisibility(View.VISIBLE);
+                    lastPhraseAt = System.currentTimeMillis();
+                }
+                if (fox != null) fox.setEmotion("animado");
             }
             long request = p.getLong("phrase_request", 0L);
             long now = System.currentTimeMillis();
