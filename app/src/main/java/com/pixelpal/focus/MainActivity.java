@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
                 prefs.edit().putLong(END_AT, 0L).putInt(DURATION, 0).putString(MODE, "Concluído").apply();
                 status.setText("Muito bem! Sua sessão foi concluída. Hora de descansar.");
                 modeLabel.setText("SESSÃO CONCLUÍDA");
-                stopOverlayService();
+                // O fim da sessão de foco não oculta os mascotes: eles continuam flutuando.
             } else {
                 updateModeLabel();
             }
