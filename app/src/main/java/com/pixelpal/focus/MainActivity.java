@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
         reportCard.setPadding(dp(16), dp(15), dp(16), dp(15));
         reportCard.setBackground(shape(0xFF211D38, 20, 0xFF393252));
         root.addView(reportCard, lp(-1, -2));
-        TextView reportInfo = text("O PixelPal registra os apps usados e contagens de ações gerais (toques, rolagens, seleções e toques longos). Não coleta mensagens, senhas, textos digitados, fotos ou conteúdo das telas. O relatório é preparado no aparelho.", 13, 0xFFC4BED6, false);
+        TextView reportInfo = text("O PixelPal registra apps e ações gerais. Se a Leitura de Tela estiver ligada, textos visíveis podem ser analisados temporariamente para gerar reações; campos de digitação, senhas e teclados são ignorados. Nenhum texto lido entra no relatório ou é enviado por e-mail.", 13, 0xFFC4BED6, false);
         reportCard.addView(reportInfo, lp(-1, -2));
         LinearLayout reportRow = new LinearLayout(this);
         reportRow.setOrientation(LinearLayout.HORIZONTAL);
