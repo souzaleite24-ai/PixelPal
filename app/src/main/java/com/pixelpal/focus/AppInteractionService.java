@@ -28,8 +28,19 @@ public class AppInteractionService extends AccessibilityService {
         lastPackage = packageName;
         String message = reactionFor(packageName);
         SharedPreferences prefs = getSharedPreferences("pixelpal_session", MODE_PRIVATE);
-        prefs.edit().putString("external_event_message", message)
-                .putLong("external_event_at", System.currentTimeMillis()).apply();
+        long wallTime = System.currentTimeMillis();
+        String history = prefs.getString("activity_log", "");
+        String entry = wallTime + "|" + packageName;
+        String[] oldEntries = history.isEmpty() ? new String[0] : history.split("\\n");
+        StringBuilder updated = new StringBuilder();
+        int start = Math.max(0, oldEntries.length - 299);
+        for (int i = start; i < oldEntries.length; i++) {
+            if (!oldEntries[i].isEmpty()) updated.append(oldEntries[i]).append('\n');
+        }
+        updated.append(entry);
+        prefs.edit().putString("activity_log", updated.toString())
+                .putString("external_event_message", message)
+                .putLong("external_event_at", wallTime).apply();
     }
 
     private String reactionFor(String pkg) {
