@@ -251,6 +251,14 @@ public class MainActivity extends Activity {
         petCard.addView(phraseRow, phraseLp);
         addAction(phraseRow, "💬  Fazer a raposa falar", false, this::triggerPhrase, 1);
 
+        LinearLayout soundRow = new LinearLayout(this);
+        soundRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams soundLp = lp(-1, 48);
+        soundLp.topMargin = dp(7);
+        petCard.addView(soundRow, soundLp);
+        addAction(soundRow, prefs.getBoolean("sound_enabled", true) ? "🔊  Sons e voz ligados" : "🔇  Sons e voz desligados",
+                false, this::toggleSounds, 1);
+
         sectionTitle(root, "INTERAÇÃO COM OUTROS APLICATIVOS");
         LinearLayout interactionCard = column();
         interactionCard.setPadding(dp(16), dp(15), dp(16), dp(15));
@@ -314,6 +322,13 @@ public class MainActivity extends Activity {
         p.setMargins(dp(4), 0, dp(4), 0);
         parent.addView(b, p);
         return b;
+    }
+
+    private void toggleSounds() {
+        boolean enabled = !prefs.getBoolean("sound_enabled", true);
+        prefs.edit().putBoolean("sound_enabled", enabled).apply();
+        status.setText(enabled ? "Sons dos animais e voz ativados! 🔊" : "Sons e voz desativados. 🔇");
+        buildScreen();
     }
 
     private void startSession(int minutes, String mode) {
