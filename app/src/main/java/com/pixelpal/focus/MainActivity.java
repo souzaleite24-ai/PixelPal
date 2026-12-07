@@ -275,7 +275,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams interactionLp = lp(-1, -2);
         interactionLp.topMargin = dp(2);
         root.addView(interactionCard, interactionLp);
-        TextView interactionInfo = text("Com a permissão de Acessibilidade, os bichinhos percebem quando você troca de aplicativo e dão reações. Eles não leem mensagens, textos, senhas ou o conteúdo das telas.", 13, 0xFFC4BED6, false);
+        TextView interactionInfo = text("Com Acessibilidade ativada, os bichinhos percebem quando você abre apps e registram ações gerais como toques, rolagens e seleções. Não leem mensagens, senhas, textos digitados ou o conteúdo das telas.", 13, 0xFFC4BED6, false);
         interactionInfo.setGravity(Gravity.CENTER_VERTICAL);
         interactionCard.addView(interactionInfo, lp(-1, -2));
         LinearLayout interactionRow = new LinearLayout(this);
@@ -290,7 +290,7 @@ public class MainActivity extends Activity {
         reportCard.setPadding(dp(16), dp(15), dp(16), dp(15));
         reportCard.setBackground(shape(0xFF211D38, 20, 0xFF393252));
         root.addView(reportCard, lp(-1, -2));
-        TextView reportInfo = text("O PixelPal registra somente o nome do aplicativo aberto e o horário da troca. Não coleta mensagens, senhas, fotos ou textos exibidos na tela. O relatório é preparado no aparelho.", 13, 0xFFC4BED6, false);
+        TextView reportInfo = text("O PixelPal registra os apps usados e contagens de ações gerais (toques, rolagens, seleções e toques longos). Não coleta mensagens, senhas, textos digitados, fotos ou conteúdo das telas. O relatório é preparado no aparelho.", 13, 0xFFC4BED6, false);
         reportCard.addView(reportInfo, lp(-1, -2));
         LinearLayout reportRow = new LinearLayout(this);
         reportRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -426,8 +426,40 @@ public class MainActivity extends Activity {
                         .append(durations.get(pkg)).append(" min\n");
             }
         }
+        Map<String, Map<String, Integer>> actionsByApp = new HashMap<>();
+        String interactionHistory = prefs.getString("interaction_log", "");
+        for (String line : interactionHistory.split("\\n")) {
+            String[] parts = line.split("\\|", 3);
+            if (parts.length != 3) continue;
+            try {
+                long at = Long.parseLong(parts[0]);
+                if (at < dayStart || at > now) continue;
+                Map<String, Integer> actions = actionsByApp.get(parts[1]);
+                if (actions == null) {
+                    actions = new HashMap<>();
+                    actionsByApp.put(parts[1], actions);
+                }
+                actions.put(parts[2], actions.containsKey(parts[2]) ? actions.get(parts[2]) + 1 : 1);
+            } catch (NumberFormatException ignored) { }
+        }
+        if (!actionsByApp.isEmpty()) {
+            out.append("\\nAÇÕES GERAIS DENTRO DOS APLICATIVOS (estimativa):\\n");
+            for (String pkg : actionsByApp.keySet()) {
+                String appName = pkg;
+                try {
+                    appName = getPackageManager().getApplicationLabel(
+                            getPackageManager().getApplicationInfo(pkg, 0)).toString();
+                } catch (Exception ignored) { }
+                Map<String, Integer> actions = actionsByApp.get(pkg);
+                out.append("• ").append(appName).append(": ")
+                        .append(actions.containsKey("toque") ? actions.get("toque") : 0).append(" toques, ")
+                        .append(actions.containsKey("rolagem") ? actions.get("rolagem") : 0).append(" rolagens, ")
+                        .append(actions.containsKey("selecao") ? actions.get("selecao") : 0).append(" seleções, ")
+                        .append(actions.containsKey("toque_longo") ? actions.get("toque_longo") : 0).append(" toques longos\\n");
+            }
+        }
         out.append("\nObservação: tempos aproximados, calculados entre mudanças de aplicativo. ");
-        out.append("O PixelPal não lê o conteúdo das telas nem coleta mensagens, senhas ou dados pessoais.");
+        out.append("O PixelPal conta apenas tipos de interação fornecidos pelo Android. Não lê o conteúdo das telas, mensagens, senhas ou o que você digita.");
         return out.toString();
     }
 
